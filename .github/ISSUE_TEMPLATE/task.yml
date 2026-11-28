@@ -1,0 +1,55 @@
+name: Task
+description: Satu unit kerja untuk agent
+title: "[Task] "
+labels: ["status:inbox"]
+body:
+  - type: dropdown
+    id: peran
+    attributes:
+      label: Peran
+      options: [PM, Designer, Arsitek, Backend, Frontend, QA, Security, Database, DevOps]
+    validations:
+      required: true
+  - type: dropdown
+    id: risiko
+    attributes:
+      label: Risiko
+      description: Lihat AGENTS.md bagian 4. Agent boleh menaikkan, tidak boleh menurunkan.
+      options: [LOW, MEDIUM, HIGH]
+    validations:
+      required: true
+  - type: textarea
+    id: tujuan
+    attributes:
+      label: Tujuan
+      description: Apa yang harus tercapai dan mengapa. Sebutkan ID fitur PRD (F-xx) bila ada.
+    validations:
+      required: true
+  - type: textarea
+    id: dod
+    attributes:
+      label: Definition of Done
+      description: Kriteria yang bisa dicek, satu per baris.
+
+      placeholder: "- [ ] ...\n- [ ] ..."
+    validations:
+      required: true
+  - type: textarea
+    id: verifikasi
+    attributes:
+      label: Perintah verifikasi
+      description: Perintah yang dijalankan untuk membuktikan DoD (mis. npm test).
+    validations:
+      required: true
+  - type: textarea
+    id: batas
+    attributes:
+      label: Di luar cakupan
+      description: Apa yang tidak boleh ikut dikerjakan.
+  - type: checkboxes
+    id: aturan
+    attributes:
+      label: Aturan
+      options:
+        - label: Tidak memakai secret atau data asli
+          required: true

@@ -1,0 +1,57 @@
+name: gate-check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  gate-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: PR wajib menautkan Task
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if ! printf '%s' "$PR_BODY" | grep -Eq '(^|[[:space:]])Task: #[0-9]+'; then
+            echo "::error::Badan PR wajib memuat 'Task: #<nomor>'."
+            exit 1
+          fi
+
+      - name: Tolak file .env
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          bad=$(git diff --name-only --diff-filter=AM "$BASE" "$HEAD" | grep -E '(^|/)\.env(\..+)?$' | grep -v '\.env\.example$' || true)
+
+          if [ -n "$bad" ]; then
+            echo "::error::File env tidak boleh di-commit: $bad"
+            exit 1
+          fi
+
+      - name: Pindai secret di baris tambahan
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          pola='(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-[A-Za-z0-9_-]{20,}|postgres(ql)?://[^[:space:]:@/]+:[^[:space:]@/]+@)'
+          hits=$(git diff -U0 "$BASE" "$HEAD" -- . ':(exclude).github/workflows/gate-check.yml' | grep -E '^\+[^+]' | grep -Ec "$pola" || true)
+          if [ "$hits" != "0" ]; then
+            echo "::error::Ditemukan $hits baris yang mirip secret. Hapus dan rotasi secret tersebut."
+            exit 1
+          fi
+
+      - name: Tandai perubahan berisiko tinggi
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --name-only "$BASE" "$HEAD" | grep -E '^(\.github/|AGENTS\.md|.*auth.*|.*migration.*|.*\.env\.example$|package(-lock)?\.json$|vercel\.json$)' \
+            && echo "::warning::PR menyentuh path HIGH: wajib Security review (AGENTS.md bagian 5)." || true
