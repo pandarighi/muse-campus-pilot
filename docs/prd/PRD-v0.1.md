@@ -31,7 +31,6 @@ Notifikasi email/WA/Telegram, multi-admin/peran, portal klien, upload file, pemb
 **Anti-goal**: deploy produksi tanpa klik Owner, secret bocor, gate dilewati.
 
 
-
 ## 5. Non-fungsional
 - Mobile-first, Bahasa Indonesia, HTTPS
 - Hanya data dummy, dihapus saat pilot ditutup
