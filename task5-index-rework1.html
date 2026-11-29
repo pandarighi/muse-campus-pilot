@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+    <html lang="id">
+    <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+    <title>Pilot Form Proyek — Dashboard Monitoring</title>
+    <style>
+      :root{
+        --text:#1F2328; --muted:#57606A; --accent:#1D4ED8; --bg:#F6F7F9;
+        --card:#FFFFFF; --line:#D8DEE4; --ok:#1A7F37; --warn:#9A6700; --bad:#CF222E;
+        --ok-bg:#DAFBE1; --warn-bg:#FFF8C5; --bad-bg:#FFEBE9; --chip:#EEF1F5;
+      }
+      *{box-sizing:border-box}
+      body{margin:0;background:var(--bg);color:var(--text);
+        font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.5}
+      a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+      header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+        padding:16px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+      header h1{font-size:18px;margin:0}
+      header .sub{color:var(--muted);font-size:12px}
+      .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+      .btn{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);
+        color:var(--text);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+      .btn:hover{border-color:var(--accent);text-decoration:none}
+      .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+      .btn[disabled]{opacity:.6;cursor:wait}
+      main{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;padding:16px 24px 32px;max-width:1400px;margin:0 auto}
+      section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+      section.wide{grid-column:1/-1}
+      section h2{font-size:15px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    
+      .muted{color:var(--muted)} .small{font-size:12px}
+      .row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+      .row:first-child{border-top:0}
+      .row .k{color:var(--muted);flex:0 0 auto} .row .v{text-align:right;min-width:0}
+      .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--chip);color:var(--muted)}
+      .pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+      .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.info{background:#DDF4FF;color:var(--accent)}
+      .note{margin-top:10px;padding:8px 10px;border-radius:6px;background:var(--chip);color:var(--muted);font-size:12px}
+      .note.warn{background:var(--warn-bg);color:var(--warn)}
+      .err{margin:0;padding:10px;border-radius:6px;background:var(--bad-bg);color:var(--bad);font-size:13px}
+      .stale{margin:0 0 10px;padding:6px 10px;border-radius:6px;background:var(--warn-bg);color:var(--warn);font-size:12px}
+      .board{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:10px;overflow-x:auto}
+      .col{background:var(--bg);border-radius:6px;padding:8px;min-height:80px}
+      .col h3{font-size:12px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+      .task{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:8px;font-size:13px}
+      .task .t{font-weight:600;word-break:break-word}
+      .task .m{color:var(--muted);font-size:12px;margin-top:4px}
+      table{width:100%;border-collapse:collapse;font-size:13px}
+      th,td{text-align:left;padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+      th{color:var(--muted);font-weight:600;border-top:0}
+      ul.plain{margin:0;padding-left:18px} ul.plain li{margin:4px 0}
+      .gates{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+      .gate{border:1px solid var(--line);border-radius:6px;padding:10px;font-size:13px}
+      .gate .n{font-weight:700} .gate .s{margin:6px 0}
+      .empty{color:var(--muted);font-size:13px;margin:0}
+      footer{padding:0 24px 24px;color:var(--muted);font-size:12px;text-align:center}
+      code{background:var(--chip);padding:0 4px;border-radius:4px;font-size:12px}
+      @media (max-width:700px){header,main{padding-left:12px;padding-right:12px}.gates{grid-template-columns:1fr 1fr}}
+    </style>
+    </head>
+    <body>
+    <header>
+    
+      <div>
+        <h1>Pilot Form Proyek — Monitoring</h1>
+        <div class="sub">Read-only · data dari repo publik <span id="repoName"></span> · <span id="loadedAt">memuat…</span> · <span id="rateInfo"></span></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="reloadBtn" type="button">Muat ulang</button>
+        <a class="btn primary" id="lnkNewTask" target="_blank" rel="noopener noreferrer">Buat Task</a>
+        <a class="btn" id="lnkIssues" target="_blank" rel="noopener noreferrer">Issues</a>
+        <a class="btn" id="lnkPulls" target="_blank" rel="noopener noreferrer">Pull requests</a>
+      </div>
+    </header>
+    
+    <main>
+      <section id="p-health"><h2>Kesehatan</h2><div class="body"><p class="empty">Memuat…</p></div></section>
+      <section id="p-waiting"><h2>Menunggu kamu</h2><div class="body"><p class="empty">Memuat…</p></div></section>
+      <section id="p-gates"><h2>Gates 1–5</h2><div class="body"><p class="empty">Memuat…</p></div></section>
+      <section id="p-board" class="wide"><h2>Papan Task</h2><div class="body"><p class="empty">Memuat…</p></div></section>
+      <section id="p-metrics" class="wide"><h2>Metrik pilot</h2><div class="body"><p class="empty">Memuat…</p></div></section>
+      <section id="p-decisions"><h2>5 keputusan terakhir</h2><div class="body"><p class="empty">Memuat…</p></div></section>
+      <section id="p-journal"><h2>Jurnal terakhir</h2><div class="body"><p class="empty">Memuat…</p></div></section>
+    </main>
+    
+    <footer>Dashboard ini tidak bisa mengubah apa pun. Semua tombol hanya membuka GitHub; Task, review, approval, dan merge tetap dilakukan di GitHub. Auto-refresh tiap 10 menit.</footer>
+    
+    <script>
+    'use strict';
+    /* ===== Konfigurasi (hanya nama repo publik; tanpa token) ===== */
+    const OWNER = 'pandarighi';
+    const REPO = 'muse-campus-pilot';
+    const BOT = 'pandarighi-bot';
+    const BRANCH = 'main';
+    const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
+    
+    const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}`;
+    const GH = `https://github.com/${OWNER}/${REPO}`;
+    const REFRESH_MS = 10 * 60 * 1000;   // tanpa token, 304 tetap memakan kuota: jangan lebih sering
+    const RULES_REFRESH_MS = 60 * 60 * 1000;
+    const MUSE_WARN_MS = 2 * 60 * 60 * 1000;
+    const MAX_REWORK = 2;
+    const MIN_QUOTA_FOR_AUTO = 10;
+    const GATE_NAMES = {1:'PRD', 2:'Desain', 3:'Arsitektur + DB', 4:'Hasil QA + Security', 5:'Deploy produksi'};
+    const STATUSES = [
+      ['status:inbox','Inbox'], ['status:working','Dikerjakan'], ['status:review','Review'],
+      ['status:rework','Rework'], ['status:need-human','Perlu kamu'], ['status:done','Selesai']
+    ];
+    
+    /* ===== Util aman ===== */
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function safeGhUrl(u){
+      try { const x = new URL(u); return (x.protocol === 'https:' && x.hostname === 'github.com') ? x.href : GH; }
+      catch { return GH; }
+    }
+    const link = (href, text, cls) => `<a${cls ? ` class="${cls}"` : ''} href="${esc(safeGhUrl(href))}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
+    const pill = (text, kind) => `<span class="pill ${kind || ''}">${esc(text)}</span>`;
+    const labelsOf = it => (it.labels || []).map(l => typeof l === 'string' ? l : l && l.name).filter(Boolean);
+    const hasLabel = (it, name) => labelsOf(it).some(l => l.toLowerCase() === name.toLowerCase());
+    
+    const dtf = new Intl.DateTimeFormat('id-ID', {timeZone:'Asia/Jakarta', day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+    const fmtTime = d => dtf.format(new Date(d)) + ' WIB';
+    function rel(d){
+      const t = new Date(d).getTime();
+      if (!d || isNaN(t)) return '—';
+      const s = (Date.now() - t) / 1000;
+      if (s < 60) return 'baru saja';
+      const m = s / 60; if (m < 60) return `${Math.floor(m)} menit lalu`;
+    
+      const h = m / 60; if (h < 48) return `${Math.floor(h)} jam lalu`;
+      return `${Math.floor(h / 24)} hari lalu`;
+    }
+    function dur(ms){
+      const h = ms / 3600000;
+      if (h < 1) return `${Math.max(1, Math.round(ms / 60000))} menit`;
+      if (h < 48) return `${h.toFixed(1).replace('.', ',')} jam`;
+      return `${(h / 24).toFixed(1).replace('.', ',')} hari`;
+    }
+    /* Markdown sangat minimal, diterapkan SETELAH escape */
+    const inlineMd = s => esc(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
+    
+    /* ===== Pengambilan data (cache memori; tanpa localStorage). ETag hanya menghemat byte: tanpa token, 304 tetap dihitung kuota ===== */
+    class LoadError extends Error { constructor(msg, kind){ super(msg); this.kind = kind; } }
+    const cache = new Map();       // url -> {etag, data}
+    const memo = new Map();        // key -> data (untuk data yang jarang berubah)
+    const rate = {remaining:null, reset:null};
+    
+    async function gh(path){
+      const url = path.startsWith('https://') ? path : API + path;
+      const c = cache.get(url);
+      const headers = {'Accept':'application/vnd.github+json'};
+      if (c && c.etag) headers['If-None-Match'] = c.etag;
+      let res;
+      try { res = await fetch(url, {headers, cache:'no-store', credentials:'omit'}); }
+      catch { throw new LoadError('Tidak bisa menghubungi api.github.com (cek koneksi internet laptop).', 'network'); }
+      const rem = res.headers.get('x-ratelimit-remaining');
+      const rst = res.headers.get('x-ratelimit-reset');
+      if (rem !== null) { rate.remaining = +rem; rate.reset = rst ? new Date(+rst * 1000) : null; }
+      if (res.status === 304 && c) return c.data;
+      if (res.status === 429 || (res.status === 403 && rem === '0'))
+        throw new LoadError(`Batas API GitHub tanpa token habis. Data akan kembali setelah ${rate.reset ? fmtTime(rate.reset) : '±1 jam'}.`, 'ratelimit');
+    
+      if (res.status === 403) throw new LoadError('GitHub menolak permintaan (HTTP 403).', 'forbidden');
+      if (res.status === 404) throw new LoadError('Data tidak ditemukan di GitHub (HTTP 404).', 'notfound');
+      if (!res.ok) throw new LoadError(`GitHub API mengembalikan HTTP ${res.status}.`, 'http');
+      const data = await res.json();
+      cache.set(url, {etag: res.headers.get('etag'), data});
+      return data;
+    }
+    async function rawFile(file){
+      const url = `${RAW}/${file}`;
+      let res;
+      try { res = await fetch(url, {cache:'no-cache', credentials:'omit'}); }
+      catch { throw new LoadError(`Tidak bisa membaca ${file} dari raw.githubusercontent.com.`, 'network'); }
+      if (!res.ok) throw new LoadError(`Gagal membaca ${file} (HTTP ${res.status}).`, 'http');
+      const text = await res.text();
+      cache.set(url, {data:text});
+      return text;
+    }
+    /* Bungkus: bila gagal tetapi ada data lama, pakai data lama + tandai basi */
+    async function attempt(key, fn){
+      try { return {data: await fn()}; }
+      catch (e) {
+        const c = cache.get(key);
+        return c ? {data: c.data, err: e, stale: true} : {err: e};
+      }
+    }
+    const tryGh = path => attempt(API + path, () => gh(path));
+    const tryRaw = file => attempt(`${RAW}/${file}`, () => rawFile(file));
+    async function memoGh(key, path){
+      if (memo.has(key)) return {data: memo.get(key)};
+      const r = await tryGh(path);
+      if (r.data && !r.err) memo.set(key, r.data);
+      return r;
+    
+    }
+    
+    /* ===== Render helper ===== */
+    function setPanel(id, html){ document.querySelector(`#${id} .body`).innerHTML = html; }
+    const errHtml = e => `<p class="err">${esc(e && e.message || 'Gagal memuat data.')}</p>`;
+    const staleHtml = r => r && r.stale ? `<p class="stale">Menampilkan data terakhir yang berhasil dimuat. ${esc(r.err.message)}</p>` : '';
+    function safeRender(id, fn){
+      try { setPanel(id, fn()); }
+      catch (e) { setPanel(id, errHtml(new Error('Panel gagal dirender: ' + e.message))); }
+    }
+    
+    /* ===== Parsing data repo ===== */
+    function field(issue, name){
+      const lab = labelsOf(issue).find(l => l.toLowerCase().startsWith(name.toLowerCase() + ':'));
+      if (lab) return lab.slice(name.length + 1).trim();
+      const b = String(issue.body || '').replace(/\r\n?/g, '\n');   // body Issue form bisa memakai CRLF
+      let m = new RegExp('^[ \\t]*[*_]*' + name + '[*_]*[ \\t]*:[ \\t]*[*_]*[ \\t]*([^\\n*]+)', 'im').exec(b);
+      if (!m) m = new RegExp('^#{1,6}[ \\t]*' + name + '\\b[^\\n]*\\n(?:[ \\t]*\\n)*[ \\t]*([^\\s#][^\\n]*)', 'im').exec(b);
+      if (!m) return null;
+      const v = m[1].trim().replace(/[.*_]+$/, '');
+      return (!v || /^_?no response_?$/i.test(v)) ? null : v.slice(0, 40);
+    }
+    const taskRef = pr => { const m = /Task:\s*#(\d+)\b/i.exec(pr.body || '') || /\bTask\s*#(\d+)\b/i.exec(pr.title || ''); return m ? +m[1] : null; };
+    const gateNum = pr => { const m = /\bGate\s*([1-5])\b/i.exec(pr.title || ''); return m ? +m[1] : null; };
+    function statusOf(issue, c){
+      const s = STATUSES.find(([l]) => hasLabel(issue, l));
+      if (s && s[0] !== 'status:inbox') return s[0];
+      if (issue.state === 'closed') return 'status:done';
+      // Tanpa label (atau masih inbox): simpulkan dari PR terbuka / branch agent/<n>-
+      if (c && c.prs.some(p => p.state === 'open' && c.prTask.get(p.number) === issue.number)) return 'status:review';
+      if (c && c.branchTasks.has(issue.number)) return 'status:working';
+      return 'status:inbox';
+    
+    }
+    function eventTarget(e){
+      const p = e.payload || {};
+      if (p.issue && p.issue.number) return {num: p.issue.number};
+      if (p.pull_request && p.pull_request.number) return {num: p.pull_request.number};
+      if (p.number) return {num: p.number};
+      const m = /(?:^|refs\/heads\/)agent\/(\d+)-/.exec(p.ref || '');
+      if (m) return {task: +m[1]};
+      return null;
+    }
+    function verdicts(texts){
+      let fail = 0, last = null;
+      for (const t of texts) {
+        const m = /^[ \t>*_]*REVIEW[ \t*_]*:[ \t*_]*(PASS|FAIL|UNCERTAIN)\b/im.exec(t.body || '');
+        if (m) { const v = m[1].toUpperCase(); if (v === 'FAIL') fail++; last = {v, at: t.at}; }
+      }
+      return {fail, last};
+    }
+    
+    /* ===== Muat semua ===== */
+    let loading = false, lastLoad = 0, rulesState = null, rulesAt = 0;
+    
+    async function load(isAuto){
+      if (loading) return;
+      if (isAuto && rate.remaining !== null && rate.remaining < MIN_QUOTA_FOR_AUTO && rate.reset && rate.reset > new Date()) {
+        document.getElementById('loadedAt').textContent = `Auto-refresh dijeda sampai ${fmtTime(rate.reset)} (kuota API hampir habis)`;
+        return;
+      }
+      loading = true;
+      const btn = document.getElementById('reloadBtn');
+      btn.disabled = true; btn.textContent = 'Memuat…';
+      try {
+    
+        const needRules = !rulesState || !isAuto || (Date.now() - rulesAt) > RULES_REFRESH_MS;
+        const [events, items, checks, statusMd, decisionsMd, journalMd, rulesNew] = await Promise.all([
+          tryGh('/events?per_page=100'),
+          tryGh('/issues?state=all&per_page=100&sort=created&direction=desc'),
+          tryGh(`/commits/${BRANCH}/check-runs?per_page=100`),
+          tryRaw('project/STATUS.md'),
+          tryRaw('project/DECISIONS.md'),
+          tryRaw('project/JOURNAL.md'),
+          needRules ? tryGh(`/rules/branches/${BRANCH}`) : Promise.resolve(null)
+        ]);
+        if (rulesNew) { rulesState = rulesNew; if (!rulesNew.err) rulesAt = Date.now(); }
+    
+        const all = Array.isArray(items.data) ? items.data : [];
+        const prs = all.filter(i => i.pull_request);
+        const issues = all.filter(i => !i.pull_request);
+        const prTask = new Map(); prs.forEach(p => { const t = taskRef(p); if (t) prTask.set(p.number, t); });
+    
+        // Status commit (fallback) hanya bila check-run gate-check tidak ditemukan
+        const runs = (checks.data && checks.data.check_runs) || [];
+        let commitStatus = null;
+        if (!runs.some(r => r.name === 'gate-check')) commitStatus = await tryGh(`/commits/${BRANCH}/status`);
+    
+        // Review + komentar per PR Task / PR terbuka (dimemo per updated_at)
+        const prDetail = new Map();
+        const prTargets = prs.filter(p => p.state === 'open' || (p.pull_request && p.pull_request.merged_at && prTask.has(p.number)));
+        await Promise.all(prTargets.map(async p => {
+          const k = `${p.number}@${p.updated_at}`;
+          const [rv, cm] = await Promise.all([
+            memoGh('rv:' + k, `/pulls/${p.number}/reviews?per_page=100`),
+            memoGh('cm:' + k, `/issues/${p.number}/comments?per_page=100`)
+          ]);
+          prDetail.set(p.number, {reviews: rv, comments: cm});
+    
+        }));
+    
+        // Detail PR gate yang sudah merge (merge SHA + merged_by), sekali saja
+        const gatePrs = prs.filter(p => gateNum(p) || labelsOf(p).some(l => /^gate:[1-5]$/i.test(l)));
+        const gateDetail = new Map();
+        await Promise.all(gatePrs.filter(p => p.pull_request && p.pull_request.merged_at).map(async p => {
+          const r = await memoGh('pr:' + p.number, `/pulls/${p.number}`);
+          if (r.data) gateDetail.set(p.number, r.data);
+        }));
+    
+        const branchTasks = new Set();
+        (events.data || []).forEach(e => { const t = eventTarget(e); if (t && t.task) branchTasks.add(t.task); });
+        const ctx = {branchTasks, events, items, all, prs, issues, prTask, checks, runs, commitStatus, rules: rulesState,
+                     statusMd, decisionsMd, journalMd, prDetail, gatePrs, gateDetail};
+    
+        safeRender('p-health', () => renderHealth(ctx));
+        safeRender('p-waiting', () => renderWaiting(ctx));
+        safeRender('p-gates', () => renderGates(ctx));
+        safeRender('p-board', () => renderBoard(ctx));
+        safeRender('p-metrics', () => renderMetrics(ctx));
+        safeRender('p-decisions', () => renderDecisions(ctx));
+        safeRender('p-journal', () => renderJournal(ctx));
+    
+        lastLoad = Date.now();
+        document.getElementById('loadedAt').textContent = 'Dimuat ' + fmtTime(new Date());
+      } finally {
+        document.getElementById('rateInfo').textContent = rate.remaining === null ? '' :
+          `Sisa kuota API: ${rate.remaining}${rate.reset ? ' (reset ' + fmtTime(rate.reset) + ')' : ''}`;
+        btn.disabled = false; btn.textContent = 'Muat ulang';
+        loading = false;
+      }
+    }
+    
+    
+    /* ===== Panel: Kesehatan ===== */
+    function renderHealth(c){
+      let out = '';
+      // Muse terakhir aktif
+      let museHtml;
+      if (c.events.err && !c.events.data && c.items.err && !c.items.data) {
+        museHtml = `<span class="pill bad">tidak diketahui</span><div class="small muted">${esc(c.events.err.message)}</div>`;
+      } else {
+        const times = [];
+        (c.events.data || []).forEach(e => { if (e.actor && e.actor.login === BOT) times.push(new Date(e.created_at)); });
+        c.all.forEach(i => { if (i.user && i.user.login === BOT) times.push(new Date(i.created_at)); });
+        const last = times.length ? new Date(Math.max(...times)) : null;
+        if (!last) museHtml = `${pill('belum terlihat', 'warn')}<div class="small muted">Tidak ada aktivitas ${esc(BOT)} di data publik.</div>`;
+        else {
+          const old = Date.now() - last.getTime() > MUSE_WARN_MS;
+          museHtml = `${pill(old ? '⚠ > 2 jam' : 'aktif', old ? 'warn' : 'ok')} ${esc(rel(last))}<div class="small muted">${esc(fmtTime(last))}</div>`;
+        }
+      }
+      out += `<div class="row"><div class="k">Muse terakhir aktif</div><div class="v">${museHtml}</div></div>`;
+    
+      // gate-check terakhir di main
+      let gcHtml;
+      const gc = c.runs.filter(r => r.name === 'gate-check')
+        .sort((a, b) => new Date(b.completed_at || b.started_at) - new Date(a.completed_at || a.started_at))[0];
+      if (gc) {
+        const concl = gc.status !== 'completed' ? ['berjalan', 'info'] :
+          gc.conclusion === 'success' ? ['sukses', 'ok'] : [gc.conclusion || 'gagal', 'bad'];
+        gcHtml = `${pill(concl[0], concl[1])} ${link(gc.html_url, (gc.head_sha || '').slice(0, 7))}<div class="small muted">${esc(fmtTime(gc.completed_at || gc.started_at))}</div>`;
+      } else if (c.commitStatus && c.commitStatus.data) {
+        const st = (c.commitStatus.data.statuses || []).find(s => s.context === 'gate-check');
+        if (st) {
+    
+          const k = st.state === 'success' ? ['sukses', 'ok'] : st.state === 'pending' ? ['berjalan', 'info'] : [st.state, 'bad'];
+          gcHtml = `${pill(k[0], k[1])} ${link(`${GH}/commit/${c.commitStatus.data.sha}`, (c.commitStatus.data.sha || '').slice(0, 7))}<div class="small muted">${esc(fmtTime(st.updated_at))}</div>`;
+        } else gcHtml = `${pill('tidak ditemukan', 'warn')}<div class="small muted">Commit terakhir main belum punya gate-check.</div>`;
+      } else if (c.checks.err) {
+        gcHtml = `${pill('tidak diketahui', 'bad')}<div class="small muted">${esc(c.checks.err.message)}</div>`;
+      } else gcHtml = pill('tidak ditemukan', 'warn');
+      out += `<div class="row"><div class="k">gate-check terakhir di main</div><div class="v">${gcHtml}</div></div>`;
+    
+      // Ruleset main
+      let rsHtml;
+      const r = c.rules;
+      if (!r || (!r.data && r.err)) rsHtml = `${pill('tidak diketahui', 'bad')}<div class="small muted">${esc(r && r.err ? r.err.message : 'Belum dimuat.')}</div>`;
+      else {
+        const rules = Array.isArray(r.data) ? r.data : [];
+        const pr = rules.find(x => x.type === 'pull_request');
+        const p = (pr && pr.parameters) || {};
+        const sc = rules.find(x => x.type === 'required_status_checks');
+        const contexts = ((sc && sc.parameters && sc.parameters.required_status_checks) || []).map(x => x.context);
+        const ck = (ok, text) => `<li>${ok ? '✓' : '✗'} ${esc(text)}</li>`;
+        rsHtml = (rules.length ? pill(`aktif · ${rules.length} aturan`, 'ok') : pill('tidak ada aturan aktif', 'bad')) +
+          `<ul class="plain small" style="text-align:left;list-style:none;padding:0;margin-top:6px">` +
+          ck(rules.length > 0, 'target: main') +
+          ck(!!pr, 'PR wajib') +
+          ck((p.required_approving_review_count || 0) >= 1, `approval ${p.required_approving_review_count ?? 0}`) +
+          ck(!!p.require_code_owner_review, 'Code Owners') +
+          ck(!!p.dismiss_stale_reviews_on_push, 'dismiss stale reviews') +
+          ck(contexts.includes('gate-check'), 'gate-check wajib') +
+          ck(rules.some(x => x.type === 'non_fast_forward'), 'blok force push') +
+          ck(rules.some(x => x.type === 'deletion'), 'blok hapus branch') +
+          `</ul><div class="small">${link(`${GH}/rules`, 'Lihat ruleset di GitHub')}</div>`;
+      }
+      out += `<div class="row"><div class="k">Ruleset main</div><div class="v">${rsHtml}</div></div>`;
+    
+      out += `<div class="note">"Muse terakhir aktif" dihitung dari aktivitas publik akun ${esc(BOT)} (Events API GitHub bisa tertunda beberapa menit sampai beberapa jam).</div>`;
+      return staleHtml(c.events) + out;
+    }
+    
+    /* ===== Panel: Menunggu kamu ===== */
+    function renderWaiting(c){
+      if (!c.items.data) return errHtml(c.items.err);
+      const open = c.prs.filter(p => p.state === 'open' && !p.draft);
+      const waitPr = open.filter(p => {
+        const d = c.prDetail.get(p.number);
+        const rv = (d && d.reviews && d.reviews.data) || [];
+        const own = rv.filter(x => x.user && x.user.login === OWNER && x.state !== 'COMMENTED');
+        return !own.length || own[own.length - 1].state !== 'APPROVED';
+      });
+      const human = c.issues.filter(i => i.state === 'open' && hasLabel(i, 'status:need-human'));
+      const usulan = c.issues.filter(i => i.state === 'open' && hasLabel(i, 'usulan') && !hasLabel(i, 'mulai'));
+      const total = waitPr.length + human.length + usulan.length;
+    
+      let out = `<p>${total ? pill(`${total} item`, 'warn') : pill('tidak ada', 'ok')}</p>`;
+      out += `<h3 class="small muted">PR menunggu approval Owner (${waitPr.length})</h3>`;
+      out += waitPr.length ? '<ul class="plain">' + waitPr.map(p => {
+        const d = c.prDetail.get(p.number);
+        const cm = (d && d.comments && d.comments.data) || [];
+        const v = verdicts([{body: p.body, at: p.created_at}].concat(cm.map(x => ({body: x.body, at: x.created_at})))).last;
+        const vt = v ? ` ${pill('REVIEW: ' + v.v, v.v === 'PASS' ? 'ok' : v.v === 'FAIL' ? 'bad' : 'warn')}` : ` ${pill('belum direview', '')}`;
+        return `<li>#${p.number} ${esc(p.title)}${vt} — ${link(p.html_url, 'Tinjau PR')}</li>`;
+      }).join('') + '</ul>' : '<p class="empty">Tidak ada.</p>';
+      out += `<h3 class="small muted">Issue status:need-human (${human.length})</h3>`;
+      out += human.length ? '<ul class="plain">' + human.map(i => `<li>#${i.number} ${esc(i.title)} — ${link(i.html_url, 'Buka Issue')}</li>`).join('') + '</ul>' : '<p class="empty">Tidak ada.</p>';
+      if (usulan.length) {
+        out += `<h3 class="small muted">Usulan agent menunggu label "mulai" (${usulan.length})</h3>`;
+        out += '<ul class="plain">' + usulan.map(i => `<li>#${i.number} ${esc(i.title)} — ${link(i.html_url, 'Buka Issue')}</li>`).join('') + '</ul>';
+    
+      }
+      return staleHtml(c.items) + out;
+    }
+    
+    /* ===== Panel: Gates ===== */
+    function renderGates(c){
+      const statusText = c.statusMd.data || '';
+      const decText = c.decisionsMd.data || '';
+      let latestGateMerge = null, latestGatePr = null;
+      const cards = [1, 2, 3, 4, 5].map(n => {
+        const mine = c.gatePrs.filter(p => gateNum(p) === n || hasLabel(p, `gate:${n}`));
+        const mergedAll = mine.filter(p => p.pull_request && p.pull_request.merged_at)
+          .sort((a, b) => new Date(b.pull_request.merged_at) - new Date(a.pull_request.merged_at));
+        const ownerMerged = mergedAll.find(p => { const d = c.gateDetail.get(p.number); return d && d.merged_by && d.merged_by.login === OWNER; });
+        const otherMerged = mergedAll.find(p => p !== ownerMerged);
+        const open = mine.find(p => p.state === 'open');
+        let s, detail = '';
+        if (ownerMerged) {
+          const d = c.gateDetail.get(ownerMerged.number);
+          const at = ownerMerged.pull_request.merged_at;
+          if (!latestGateMerge || new Date(at) > latestGateMerge) { latestGateMerge = new Date(at); latestGatePr = ownerMerged.number; }
+          s = pill('disetujui', 'ok');
+          detail = `${link(ownerMerged.html_url, 'PR #' + ownerMerged.number)}${d.merge_commit_sha ? ' · ' + link(`${GH}/commit/${d.merge_commit_sha}`, d.merge_commit_sha.slice(0, 7)) : ''}<br>${esc(fmtTime(at))}<br><span class="small muted">merge oleh Owner</span>`;
+        } else if (otherMerged) {
+          const d = c.gateDetail.get(otherMerged.number);
+          s = d ? pill('merge bukan oleh Owner', 'bad') : pill('merge belum terverifikasi', 'warn');
+          detail = `${link(otherMerged.html_url, 'PR #' + otherMerged.number)}<br><span class="small muted">${d ? 'Tidak sah sebagai approval gate (AGENTS.md §6).' : 'Data merged_by gagal dimuat; coba Muat ulang.'}</span>`;
+        } else if (open) {
+          s = pill('menunggu review', 'warn'); detail = link(open.html_url, 'Tinjau PR #' + open.number);
+        } else if (new RegExp(`Gate\\s*${n}\\b[^\\n·]*?disetujui`, 'i').test(statusText) || new RegExp(`Gate\\s*${n}\\s+disetujui`, 'i').test(decText)) {
+          s = pill('disetujui', 'ok'); detail = '<span class="small muted">Sumber: STATUS.md / DECISIONS.md (tanpa PR gate)</span>';
+        } else {
+    
+          s = pill('terbuka', ''); detail = '<span class="small muted">Belum ada PR gate.</span>';
+        }
+        return `<div class="gate"><div class="n">Gate ${n}</div><div class="small muted">${esc(GATE_NAMES[n])}</div><div class="s">${s}</div><div class="small">${detail}</div></div>`;
+      }).join('');
+    
+      let note = '';
+      if (c.statusMd.err && !c.statusMd.data) note = `<div class="note warn">${esc(c.statusMd.err.message)}</div>`;
+      else {
+        const m = /Diperbarui:\s*(\d{4}-\d{2}-\d{2})/.exec(statusText);
+        const upd = m ? m[1] : null;
+        note = `<div class="note${upd && latestGateMerge && latestGateMerge > new Date(upd + 'T23:59:59+07:00') ? ' warn' : ''}">STATUS.md terakhir diperbarui ${esc(upd || 'tidak diketahui')}.` +
+          (upd && latestGateMerge && latestGateMerge > new Date(upd + 'T23:59:59+07:00')
+            ? ` STATUS.md belum mencerminkan merge gate terbaru (PR #${latestGatePr}); pembaruannya menunggu Task tindak lanjut. Status gate di atas mengutamakan data PR.`
+            : ' Status gate mengutamakan data PR yang sudah di-merge.') + '</div>';
+      }
+      if (c.items.err && !c.items.data) return errHtml(c.items.err) + note;
+      return staleHtml(c.items) + `<div class="gates">${cards}</div>` + note;
+    }
+    
+    /* ===== Panel: Papan Task ===== */
+    function renderBoard(c){
+      if (!c.items.data) return errHtml(c.items.err);
+      const lastBy = new Map(); // nomor task -> {login, at}
+      (c.events.data || []).forEach(e => {
+        const t = eventTarget(e); if (!t) return;
+        const task = t.task || c.prTask.get(t.num) || t.num;
+        const prev = lastBy.get(task);
+        if (!prev || new Date(e.created_at) > new Date(prev.at)) lastBy.set(task, {login: e.actor && e.actor.login, at: e.created_at});
+      });
+      const cols = STATUSES.map(([key, name]) => {
+        const list = c.issues.filter(i => statusOf(i, c) === key);
+        const cards = list.map(i => {
+    
+          const peran = field(i, 'Peran'), risiko = field(i, 'Risiko');
+          const lb = lastBy.get(i.number) || {login: i.user && i.user.login, at: i.updated_at};
+          const tags = (hasLabel(i, 'usulan') ? ' ' + pill('usulan', 'warn') : '') + (labelsOf(i).some(l => /^gate/i.test(l)) ? ' ' + pill('gate', 'info') : '');
+          return `<div class="task"><div class="t">${link(i.html_url, '#' + i.number)} ${esc(i.title)}</div>` +
+            `<div class="m">Peran: ${esc(peran || '—')} · Risiko: ${esc(risiko || '—')}${tags}</div>` +
+            `<div class="m">Terakhir: ${esc(lb.login || '—')}, ${esc(rel(lb.at))}</div></div>`;
+        }).join('') || '<p class="empty small">Kosong</p>';
+        return `<div class="col"><h3>${esc(name)} (${list.length})</h3>${cards}</div>`;
+      }).join('');
+      return staleHtml(c.items) + `<div class="board">${cols}</div>` +
+        `<div class="note">Kolom dari label <code>status:*</code>. Tanpa label (atau masih inbox): punya PR terbuka → Review, ada branch <code>agent/&lt;n&gt;-</code> → Dikerjakan, tertutup → Selesai, sisanya Inbox. "Terakhir" dari Events API publik (fallback: pembuat Issue).</div>`;
+    }
+    
+    /* ===== Panel: Metrik ===== */
+    function renderMetrics(c){
+      if (!c.items.data) return errHtml(c.items.err);
+      const reworkLabels = new Map();
+      (c.events.data || []).forEach(e => {
+        const p = e.payload || {};
+        if (p.action === 'labeled' && p.label && p.label.name === 'status:rework') {
+          const t = eventTarget(e); if (!t) return;
+          const task = t.task || c.prTask.get(t.num) || t.num;
+          reworkLabels.set(task, (reworkLabels.get(task) || 0) + 1);
+        }
+      });
+      const tasks = c.issues.slice().sort((a, b) => a.number - b.number);
+      const cycles = []; let totalRework = 0;
+      const rows = tasks.map(i => {
+        const linked = c.prs.filter(p => c.prTask.get(p.number) === i.number);
+        const merged = linked.filter(p => p.pull_request && p.pull_request.merged_at)
+          .sort((a, b) => new Date(a.pull_request.merged_at) - new Date(b.pull_request.merged_at))[0];
+        let cyc;
+    
+        if (merged) {
+          const ms = new Date(merged.pull_request.merged_at) - new Date(i.created_at);
+          cycles.push(ms);
+          cyc = `${esc(dur(ms))} <span class="small muted">(Issue ${esc(fmtTime(i.created_at))} → merge ${esc(fmtTime(merged.pull_request.merged_at))})</span>`;
+        } else cyc = `<span class="muted">berjalan · ${esc(dur(Date.now() - new Date(i.created_at)))} sejak dibuat</span>`;
+        let fails = 0;
+        linked.forEach(p => {
+          const d = c.prDetail.get(p.number); if (!d) return;
+          const texts = [{body: p.body, at: p.created_at}];
+          ((d.comments && d.comments.data) || []).forEach(x => texts.push({body: x.body, at: x.created_at}));
+          ((d.reviews && d.reviews.data) || []).forEach(x => texts.push({body: x.body, at: x.submitted_at}));
+          fails += verdicts(texts).fail;
+        });
+        const rw = Math.max(fails, reworkLabels.get(i.number) || 0);
+        totalRework += rw;
+        const rwPill = pill(`${rw} tercatat di GitHub (maks ${MAX_REWORK})`, rw > MAX_REWORK ? 'bad' : rw === MAX_REWORK ? 'warn' : rw ? 'info' : 'ok');
+        const prCell = linked.length ? linked.map(p => link(p.html_url, '#' + p.number)).join(', ') : '<span class="muted">—</span>';
+        return `<tr><td>${link(i.html_url, '#' + i.number)} ${esc(i.title)}</td><td>${prCell}</td><td>${cyc}</td><td>${rwPill}</td></tr>`;
+      }).join('');
+      const avg = cycles.length ? dur(cycles.reduce((a, b) => a + b, 0) / cycles.length) : '—';
+      return staleHtml(c.items) +
+        `<p>Task selesai: <strong>${cycles.length}</strong> · Rata-rata waktu siklus: <strong>${esc(avg)}</strong> · Total rework tercatat: <strong>${totalRework}</strong></p>` +
+        (rows ? `<div style="overflow-x:auto"><table><thead><tr><th>Task</th><th>PR</th><th>Waktu siklus</th><th>Rework</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">Belum ada Task.</p>') +
+        `<div class="note">Waktu siklus = Issue dibuat → PR dengan "Task: #n" di-merge. Rework = jumlah putusan <code>REVIEW: FAIL</code> yang tercatat di PR Task (body, komentar, dan review), atau jumlah label <code>status:rework</code> di Events API, mana yang lebih besar. Putaran review yang tidak ditulis sebagai komentar PR <strong>tidak terhitung</strong>, jadi angka ini batas bawah.</div>`;
+    }
+    
+    /* ===== Panel: Keputusan ===== */
+    function renderDecisions(c){
+      if (!c.decisionsMd.data) return errHtml(c.decisionsMd.err);
+      const md = c.decisionsMd.data;
+      const rows = md.split('\n').filter(l => /^\|\s*[A-Z0-9]+-\d+\s*\|/i.test(l))
+        .map(l => l.split('|').slice(1, -1).map(s => s.trim()));
+    
+      const last5 = rows.slice(-5).reverse();
+      let out = staleHtml(c.decisionsMd);
+      out += last5.length ? `<table><thead><tr><th>ID</th><th>Tanggal</th><th>Keputusan</th><th>Oleh</th></tr></thead><tbody>` +
+        last5.map(r => `<tr><td><strong>${esc(r[0])}</strong></td><td class="small">${esc(r[1])}</td><td>${inlineMd(r[2])}</td><td class="small">${esc(r[3])}</td></tr>`).join('') +
+        `</tbody></table>` : '<p class="empty">Tabel keputusan tidak ditemukan di DECISIONS.md.</p>';
+      if (!/\bG2-\d/.test(md)) {
+        const lastId = rows.length ? rows[rows.length - 1][0] : '—';
+        out += `<div class="note warn">Keputusan terakhir di DECISIONS.md: ${esc(lastId)}. Entri berikutnya (D-11 dst.) dan keputusan Gate 2 (G2-1–G2-6) belum dicatat; menunggu Task tindak lanjut.</div>`;
+      }
+      return out + `<div class="small" style="margin-top:8px">${link(`${GH}/blob/${BRANCH}/project/DECISIONS.md`, 'Buka DECISIONS.md')}</div>`;
+    }
+    
+    /* ===== Panel: Jurnal ===== */
+    function renderJournal(c){
+      if (!c.journalMd.data) return errHtml(c.journalMd.err);
+      const parts = c.journalMd.data.split(/^## /m);
+      if (parts.length < 2) return '<p class="empty">Belum ada entri jurnal.</p>';
+      const lines = parts[1].split('\n');
+      const title = lines.shift().trim();
+      let html = `<p><strong>${esc(title)}</strong></p>`, inList = false;
+      lines.forEach(l => {
+        const t = l.trim(); if (!t) return;
+        if (/^[-*]\s+/.test(t)) { if (!inList) { html += '<ul class="plain">'; inList = true; } html += `<li>${inlineMd(t.replace(/^[-*]\s+/, ''))}</li>`; }
+        else { if (inList) { html += '</ul>'; inList = false; } html += `<p>${inlineMd(t)}</p>`; }
+      });
+      if (inList) html += '</ul>';
+      return staleHtml(c.journalMd) + html + `<div class="small" style="margin-top:8px">${link(`${GH}/blob/${BRANCH}/project/JOURNAL.md`, 'Buka JOURNAL.md')}</div>`;
+    }
+    
+    /* ===== Init ===== */
+    document.getElementById('repoName').textContent = `${OWNER}/${REPO}`;
+    document.getElementById('lnkNewTask').href = `${GH}/issues/new?template=task.yml`;
+    
+    document.getElementById('lnkIssues').href = `${GH}/issues`;
+    document.getElementById('lnkPulls').href = `${GH}/pulls`;
+    document.getElementById('reloadBtn').addEventListener('click', () => load(false));
+    setInterval(() => { if (!document.hidden) load(true); }, REFRESH_MS);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad > REFRESH_MS) load(true); });
+    load(false);
+    </script>
+    </body>
+    </html>
