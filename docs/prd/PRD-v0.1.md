@@ -2,6 +2,7 @@
 
 Status: **DISETUJUI Gate 1** (2026-11-28, lewat chat; dikukuhkan dengan merge PR kerangka, lihat D-09)
 Sumber asli: Claude Doc https://claude.ai/artifact/F6FDzrjgymvrou4LMsxyQZ. Mulai sekarang file ini yang berlaku.
+> Catatan: diperbarui pada Task #3 (Gate 2, 2026-11-29) hanya untuk menyamakan status prospek dengan desain (`docs/design/SPEC-v1.md`): Baru, Dihubungi, Negosiasi, Deal, Batal. Keputusan Gate 1 lainnya tidak berubah.
 
 ## 0. Konteks
 Pilot ini adalah beban uji untuk AI Campus versi Muse (Muse sebagai koordinator, Claude sebagai eksekutor). Aplikasinya boleh dibuang. Yang diukur adalah alurnya.
@@ -21,8 +22,8 @@ Permintaan proyek datang lewat WhatsApp, DM, dan email yang tersebar, briefnya s
   - Validasi di klien dan server. Anti-spam: honeypot dan batas kiriman per IP.
 - **F-03 Terima kasih**: tanpa menampilkan ulang data pribadi.
 - **F-04 Login admin**: satu akun. Halaman/API admin tanpa sesi ditolak (redirect atau 401/403). Metode login ditetapkan Arsitek.
-- **F-05 Daftar prospek**: urut terbaru, filter status, cari nama/email, jumlah per status.
-- **F-06 Detail + status**: Baru → Dihubungi → Negosiasi → Deal / Batal. Status bebas dipindah, setiap perubahan tercatat dengan waktunya.
+- **F-05 Daftar prospek**: urut terbaru, filter status (Semua + 5 status di F-06), cari nama/email, jumlah per status.
+- **F-06 Detail + status**: 5 status, yaitu Baru, Dihubungi, Negosiasi, Deal, Batal. Alur umum Baru → Dihubungi → Negosiasi → Deal / Batal. Brief baru berstatus Baru. Status bebas dipindah, setiap perubahan tercatat dengan waktunya.
 - **F-07 Catatan**: bertanda waktu, hanya bisa ditambah (tidak bisa diedit atau dihapus).
 
 ## 4. Tidak termasuk
