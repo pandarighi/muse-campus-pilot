@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Korporat Jaya Terus — Mockup Statis (Sakuga)</title>
+<style>
+/* Tema terang — terinspirasi token warna Sakuga (CSS ditulis sendiri) */
+:root{
+  --bg:#ffffff;--surface:#ffffff;--chip:#f4f3fc;--line:#dcdaf0;
+  --ink:#1d1a4a;--muted:#8580b0;--pink:#ff5fa8;--violet:#8f8df7;--lav:#b8b3ff;--fx:#5a4fd8;
+  --track:#c9cbe0;--on-primary:#ffffff;--accent-t:#5a4fd8;
+  --shadow-c:#b8b3ff;--shadow:6px 7px 0 var(--shadow-c);--shadow-sm:3px 4px 0 var(--shadow-c);
+  --stroke:3.2px;--r:18px;--rc:15px;
+  --ok:#13855a;--warn:#a86400;--bad:#d42a66;
+  --owner-bg:#fff0f7;--owner-line:#ffc2de;--log:#f4f3fc;
+  color-scheme:light;
+}
+/* Mode gelap — palet ungu pastel tua (rancangan sendiri) */
+[data-theme="dark"]{
+  --bg:#231b3f;--surface:#1a1430;--chip:#2e2554;--line:#40366e;
+  --ink:#f3f0ff;--muted:#b3abdb;--track:#4a4178;--accent-t:#c9c5ff;
+  --shadow-c:#0f0b21;
+  --ok:#7fdcb0;--warn:#f0c27a;--bad:#ff8fb5;
+  --owner-bg:rgba(255,95,168,.13);--owner-line:rgba(255,95,168,.45);--log:#130f25;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;max-width:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--ink);font:500 15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .2s,color .2s}
+a{color:var(--accent-t)}
+code{background:var(--chip);padding:1px 6px;border-radius:6px;font-size:13px}
+button,input,select,textarea{font:inherit;color:inherit}
+.hidden{display:none!important}
+
+/* Layout utama */
+.app{display:grid;grid-template-columns:80px minmax(0,1fr) 330px;height:100vh;height:100dvh}
+.side{background:var(--surface);border-right:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:6px}
+.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--violet),var(--pink));display:grid;place-items:center;font-weight:800;font-style:italic;color:var(--on-primary);margin-bottom:10px;border:2px solid var(--ink);box-shadow:var(--shadow-sm)}
+.nav{position:relative;width:66px;padding:8px 0 6px;border:1.5px solid transparent;background:none;border-radius:var(--rc);color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600}
+.nav svg{width:22px;height:22px}
+.nav:hover{background:var(--chip);color:var(--ink)}
+.nav.active{background:var(--chip);border-color:var(--line);color:var(--accent-t)}
+.badge{position:absolute;top:2px;right:6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--pink);color:var(--on-primary);font-size:11px;font-weight:800;line-height:19px;text-align:center}
+.badge.zero{background:var(--chip);color:var(--muted)}
+
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{padding:14px 22px;border-bottom:1.5px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{flex-basis:100%;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--pink)}
+.top h1{font-size:28px;line-height:1.1;font-style:italic;font-weight:800;margin:0}
+.top .sub{font-size:13px;color:var(--muted);flex-basis:100%}
+.pill{font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--chip);border:1.5px solid var(--line);color:var(--accent-t);white-space:nowrap}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:18px 22px}
+
+/* Toggle tema */
+.switch{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:0;background:none;cursor:pointer;font-weight:700;font-size:13px;padding:4px;color:var(--ink)}
+.switch .track{position:relative;width:48px;height:28px;border-radius:999px;border:var(--stroke) solid var(--ink);background:var(--chip);transition:background .2s;flex:0 0 auto}
+.switch .knob{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.switch[aria-checked="true"] .track{background:var(--violet)}
+.switch[aria-checked="true"] .knob{transform:translateX(20px);background:#fff}
+.switch:focus-visible{outline:2px solid var(--pink);outline-offset:3px;border-radius:10px}
+
+/* Tooltip */
+[data-tip]{position:relative}
+[data-tip]::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;font-style:normal;line-height:1.3;padding:5px 9px;border-radius:10px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:30}
+[data-tip].tip-l::after{left:0;transform:none}
+[data-tip].tip-r::after{left:auto;right:0;transform:none}
+[data-tip].tip-b::after{bottom:auto;top:calc(100% + 8px)}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{opacity:1}
+
+/* Tabs */
+.tabs{display:flex;gap:8px;padding:12px 22px;border-bottom:1.5px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+.tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--chip);color:var(--muted);border-radius:999px;padding:5px 13px;cursor:pointer;font-size:13px;font-weight:700}
+.tab:hover{color:var(--ink)}
+.tab.active{border-color:var(--ink);background:var(--violet);color:var(--on-primary);box-shadow:var(--shadow-sm)}
+
+/* Chat */
+.chdesc{font-size:13px;color:var(--muted);margin:0 0 14px}
+.msg{display:flex;gap:10px;margin-bottom:18px}
+.av{flex:0 0 36px;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--chip);color:var(--accent-t);border:1.5px solid var(--line)}
+.mbody{min-width:0;flex:1}
+.mhead{font-size:12.5px;color:var(--muted);margin-bottom:3px}
+.mhead b{color:var(--ink);font-size:14px;margin-right:6px}
+.mtext{overflow-wrap:anywhere}
+.msg.owner{flex-direction:row-reverse}
+.msg.owner .mbody{text-align:right}
+.msg.owner .mtext{display:inline-block;text-align:left;background:var(--owner-bg);border:1.5px solid var(--owner-line);padding:8px 12px;border-radius:16px 4px 16px 16px;max-width:100%}
+.msg.owner .av{background:var(--pink);color:var(--on-primary);border-color:var(--ink)}
+.msg.sys .mtext{color:var(--warn);font-weight:600}
+.composer{display:flex;gap:8px;padding:12px 22px;border-top:1.5px solid var(--line);background:var(--surface)}
+.composer .input{flex:1}
+
+/* Kartu (pola: judul + instruksi + konten + baris status) */
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-top:8px;box-shadow:var(--shadow)}
+.card h4{margin:0 0 4px;font-size:14px;font-weight:800;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.instr{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.cstatus{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1.5px dashed var(--line)}
+.tag{font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:2px 8px;border-radius:7px;background:var(--chip);color:var(--accent-t);white-space:nowrap}
+.tag.ok{color:var(--ok)}
+.tag.bad{color:var(--bad)}
+.tag.warn{color:var(--warn)}
+.steps,.res,.rules{margin:0;padding-left:22px}
+.steps li{margin:4px 0}
+.res li{margin-bottom:8px}
+.meta{font-size:13px;color:var(--muted)}
+.ok-t{color:var(--ok);font-weight:700} .bad-t{color:var(--bad);font-weight:700}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.btn{border:2px solid var(--ink);background:var(--surface);color:var(--ink);border-radius:var(--rc);padding:6px 14px;cursor:pointer;font-weight:700;box-shadow:3px 3px 0 var(--shadow-c);transition:transform .08s,box-shadow .08s}
+.btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--shadow-c)}
+.btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow-c)}
+.btn.primary{background:var(--violet);color:var(--on-primary)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.draft.done{opacity:.62;box-shadow:none}
+pre.log{background:var(--log);border:1.5px solid var(--line);border-radius:12px;padding:10px;font-size:12.5px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.gate{border:2px dashed var(--violet);border-radius:var(--r);padding:12px;margin-top:10px;background:var(--surface)}
+.gate .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.input{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:7px 11px;min-width:0;max-width:100%}
+.input:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(143,141,247,.25)}
+.gate .input{flex:1 1 140px}
+.note{font-size:13px;margin-top:8px;color:var(--muted)}
+.note.ok{color:var(--ok);font-weight:600}
+.section-t{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin:20px 0 6px}
+.section-t:first-child{margin-top:0}
+
+/* Panel tim */
+.team{background:var(--surface);border-left:1.5px solid var(--line);overflow-y:auto;padding:16px;min-width:0}
+.team-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.team h2{font-size:17px;font-style:italic;font-weight:800;margin:0}
+.seat{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);padding:11px 13px;margin-top:12px;min-width:0;box-shadow:var(--shadow-sm)}
+.seat .row1{display:flex;gap:10px;align-items:center;min-width:0}
+.seat .who{min-width:0}
+.nm{border:0;background:none;padding:0;cursor:pointer;font-weight:800;font-size:15px;color:var(--ink);text-align:left;border-bottom:1.5px dashed transparent}
+.nm:hover,.nm:focus-visible{border-bottom-color:var(--violet);outline:none}
+.nm .pen{font-size:12px;color:var(--muted)}
+.rename-input{width:130px;padding:3px 8px;font-weight:700}
+.seat .role{font-size:12.5px;color:var(--muted)}
+.st{margin-left:auto;font-size:11.5px;font-weight:700;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted);border:1.5px solid var(--ink)}
+.s-online .dot{background:#3fcf8e}
+.s-standby .dot{background:var(--track)}
+.s-kerja .dot{background:#ffb547}
+.s-limit .dot{background:var(--pink);animation:pulse 1.6s ease-in-out infinite}
+.s-limit{color:var(--bad)}
+.model{font-size:12.5px;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+.new-tag{font-size:10px;font-weight:800;color:var(--pink);margin-left:4px}
+
+/* Progress */
+.bar{height:12px;border-radius:999px;background:var(--chip);border:2px solid var(--ink);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--pink));border-radius:999px}
+.bar.full i{background:var(--bad)}
+.nums{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--ink);font-weight:700;margin-top:4px}
+.seatnote{font-size:12.5px;color:var(--bad);margin-top:8px;padding:6px 8px;border:1.5px solid var(--bad);border-radius:10px;font-weight:600}
+.add-btn{width:100%;margin-top:14px}
+.add-form label{display:grid;gap:4px;font-size:13px;font-weight:700}
+.add-form .input,.add-form select{width:100%}
+
+/* Slider */
+.range-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.range-row output{font-weight:800;color:var(--accent-t)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:10px;border-radius:999px;background:var(--track);margin:8px 0;accent-color:var(--violet)}
+input[type=range]:focus{outline:none;box-shadow:0 0 0 3px rgba(143,141,247,.3)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:var(--surface);border:var(--stroke) solid var(--ink);cursor:pointer;box-shadow:2px 2px 0 var(--shadow-c)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--surface);border:var(--stroke) solid var(--ink);cursor:pointer}
+
+/* Toast */
+.toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:50;max-width:calc(100vw - 32px);pointer-events:none}
+.toast{background:var(--surface);color:var(--ink);border:2px solid var(--ink);border-radius:var(--rc);padding:9px 14px;font-size:13.5px;font-weight:700;box-shadow:var(--shadow-sm);max-width:340px;transition:opacity .25s,transform .25s;animation:tin .2s ease-out}
+.toast.ok{border-left:8px solid #3fcf8e}
+.toast.bad{border-left:8px solid var(--pink)}
+.toast.warn{border-left:8px solid #ffb547}
+.toast.out{opacity:0;transform:translateY(6px)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,95,168,.55)}50%{box-shadow:0 0 0 5px rgba(255,95,168,0)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Grid umum */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.stat b{display:block;font-size:26px;font-weight:800;color:var(--ink)}
+.stat span{color:var(--muted);font-size:13px}
+.rules li{margin-bottom:10px}
+.rules b{display:block}
+.form{display:grid;gap:8px;margin-top:10px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.7fr);gap:10px;align-items:center;padding:10px 0;border-bottom:1.5px solid var(--line)}
+.srow select{width:100%}
+
+/* Tablet: panel tim turun ke bawah */
+@media (max-width:1100px){
+  .app{grid-template-columns:76px minmax(0,1fr);height:auto;min-height:100vh}
+  .side{grid-row:1 / span 2;position:sticky;top:0;height:100vh;align-self:start}
+  .main{grid-column:2}
+  .team{grid-column:2;border-left:0;border-top:1.5px solid var(--line);overflow:visible}
+  .team-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 12px}
+  .scroll{overflow:visible}
+}
+/* HP: sidebar jadi bar atas */
+@media (max-width:640px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{grid-row:auto;grid-column:1;flex-direction:row;height:auto;padding:6px;gap:2px;justify-content:space-between;z-index:5;border-right:0;border-bottom:1.5px solid var(--line)}
+  .logo{display:none}
+  .nav{width:auto;flex:1 1 0;min-width:0;font-size:10px}
+  .badge{right:2px}
+  .main,.team{grid-column:1}
+  .top,.scroll,.tabs,.composer{padding-left:12px;padding-right:12px}
+  .top h1{font-size:24px}
+  .srow{grid-template-columns:minmax(0,1fr)}
+  .team-list{grid-template-columns:minmax(0,1fr)}
+  .toasts{left:12px;right:12px;bottom:12px;max-width:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Navigasi">
+    <div class="logo" title="Korporat Jaya Terus">KJ</div>
+    <button class="nav" data-act="view" data-view="home" aria-label="Home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button class="nav" data-act="view" data-view="chat" aria-label="Chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>
+    <button class="nav" data-act="view" data-view="jobs" aria-label="Jobs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/></svg>Jobs</button>
+    <button class="nav" data-act="view" data-view="approvals" aria-label="Approvals">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg>Approvals<span class="badge" id="badge">0</span></button>
+    <button class="nav" data-act="view" data-view="memory" aria-label="Memory">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6c0 2 1 3 2 4v3h8v-3c1-1 2-2 2-4a6 6 0 0 0-6-6z"/><path d="M9 20h6"/></svg>Memory</button>
+    <button class="nav" data-act="view" data-view="settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</button>
+  </nav>
+
+  <main class="main">
+    <header class="top">
+      <div class="brand">Korporat Jaya Terus</div>
+      <h1 id="title">Chat</h1>
+      <span class="pill">Mockup statis · data dummy</span>
+      <span class="pill">Sakuga</span>
+      <button class="switch tip-r tip-b" id="theme-toggle" type="button" role="switch" aria-checked="false" data-act="theme" data-tip="Ganti tema terang / gelap">
+        <span class="track" aria-hidden="true"><span class="knob"></span></span><span id="theme-label">Mode gelap</span>
+      </button>
+      <div class="sub" id="subtitle"></div>
+    </header>
+
+    <section class="view" id="v-home"><div class="scroll" id="home-body"></div></section>
+
+    <section class="view" id="v-chat">
+      <div class="tabs" id="tabs" role="tablist" aria-label="Channel"></div>
+      <div class="scroll" id="msgs"></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <input class="input" id="composer-input" placeholder="Tulis tugas…" aria-label="Tulis pesan">
+        <button class="btn primary" type="submit">Kirim</button>
+      </form>
+    </section>
+
+    <section class="view" id="v-jobs"><div class="scroll" id="jobs-body"></div></section>
+    <section class="view" id="v-approvals"><div class="scroll" id="approvals-body"></div></section>
+
+    <section class="view" id="v-memory">
+      <div class="scroll">
+        <p class="meta" style="margin-top:0">Memori Inti dibaca semua kursi sebelum bekerja. Aturan baru dari Owner ditambahkan di bawah.</p>
+        <ol class="rules" id="rules"></ol>
+        <div class="card">
+          <h4>Tambah aturan</h4>
+          <div class="instr">Isi judul dan penjelasan, lalu tambahkan ke Memori Inti.</div>
+          <form class="form" id="rule-form" autocomplete="off">
+            <input class="input" id="rule-t" placeholder="Judul aturan" aria-label="Judul aturan">
+            <textarea class="input" id="rule-d" rows="2" placeholder="Penjelasan" aria-label="Penjelasan aturan"></textarea>
+            <div><button class="btn primary" type="submit">Tambah ke Memori Inti</button></div>
+          </form>
+          <div class="cstatus"><span class="meta" id="rule-msg">Belum ada aturan baru.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="v-settings"><div class="scroll" id="settings-body"></div></section>
+  </main>
+
+  <aside class="team" aria-label="Panel tim">
+    <div class="team-head"><h2 id="team-title">Tim · 8 kursi</h2></div>
+    <div class="meta" id="team-sum"></div>
+    <div class="meta" style="margin-top:4px">Klik nama kursi untuk mengganti nama.</div>
+    <div class="team-list" id="team"></div>
+    <button class="btn primary add-btn" id="add-btn" type="button" data-act="add-toggle">+ Tambah Agent</button>
+    <form class="card add-form hidden" id="add-form" autocomplete="off">
+      <h4>Tambah Agent</h4>
+      <div class="instr">Isi nama, peran, model Claude, dan limit token harian. Kursi baru langsung bisa di-mention di chat.</div>
+      <div class="form">
+        <label>Nama (huruf/angka, 2–16 karakter)<input class="input" id="add-name" maxlength="16" placeholder="mis. Dadang"></label>
+        <label>Peran<input class="input" id="add-role" maxlength="24" placeholder="mis. Analis Data"></label>
+        <label>Model<select class="input" id="add-model"></select></label>
+        <label><span class="range-row"><span>Limit token harian</span><output id="add-limit-out" for="add-limit">300rb</output></span>
+          <input type="range" id="add-limit" min="100" max="1000" step="50" value="300" aria-label="Limit token harian (ribu)"></label>
+      </div>
+      <div class="actions"><button class="btn primary" type="submit">Tambah</button><button class="btn" type="button" data-act="add-cancel">Batal</button></div>
+      <div class="cstatus"><span class="meta" id="add-status"></span></div>
+    </form>
+  </aside>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Data dummy ----------
+  var MODELS = ['claude-sonnet-4-5', 'claude-haiku-4-5'];
+  var MODEL_LABEL = { 'claude-sonnet-4-5': 'Claude Sonnet 4.5', 'claude-haiku-4-5': 'Claude Haiku 4.5' };
+  var PROVIDER = 'Anthropic';
+  var BASE_SEATS = 8;
+  var MAX_NEW = 4;
+
+  var seats = [
+    { id: 'sobirin', name: 'Sobirin', role: 'Koordinator', model: 'claude-sonnet-4-5', st: 'online', label: 'online', used: 184, limit: 400, cost: 0.41, base: true },
+    { id: 'romlah', name: 'Romlah', role: 'Perencana', model: 'claude-haiku-4-5', st: 'standby', label: 'standby', used: 62, limit: 300, cost: 0.09, base: true },
+    { id: 'tuti', name: 'Tuti', role: 'Coder', model: 'claude-sonnet-4-5', st: 'kerja', label: 'kerja · dry-run', used: 231, limit: 500, cost: 0.63, base: true },
+    { id: 'ujang', name: 'Ujang', role: 'Peninjau', model: 'claude-haiku-4-5', st: 'online', label: 'online', used: 88, limit: 300, cost: 0.07, base: true },
+    { id: 'cecep', name: 'Cecep', role: 'Visual', model: 'claude-haiku-4-5', st: 'standby', label: 'standby', used: 41, limit: 300, cost: 0.12, base: true },
+    { id: 'aceng', name: 'Aceng', role: 'Scout · Hackathon', model: 'claude-haiku-4-5', st: 'online', label: 'online', used: 156, limit: 350, cost: 0.18, base: true },
+    { id: 'asep', name: 'Asep', role: 'Copywriter', model: 'claude-haiku-4-5', st: 'online', label: 'online', used: 73, limit: 300, cost: 0.04, base: true },
+    { id: 'marni', name: 'Marni', role: 'News · Crypto', model: 'claude-haiku-4-5', st: 'limit', label: 'limit tercapai', used: 300, limit: 300, cost: 0.30, base: true,
+      note: 'Mencapai limit token harian (300rb/300rb) dan melapor ke #umum. Reset 00.00 WIB.' }
+  ];
+
+  // Nama kursi selalu dibaca dari data, jadi ganti nama ikut ke semua teks.
+  function n(id) { var s = seatById(id); return s ? esc(s.name) : id; }
+
+  var CH = [
+    { id: 'umum', label: '#umum', desc: function () { return 'Channel utama. Owner memberi tugas, ' + n('sobirin') + ' mendelegasikan, semua hasil masuk Approval Queue sebagai DRAFT.'; } },
+    { id: 'hackathon', label: '#job-hackathon', desc: function () { return 'Job scouting hackathon oleh ' + n('aceng') + ', ditinjau ' + n('ujang') + '.'; } },
+    { id: 'caption', label: '#job-caption', desc: function () { return 'Job caption promo oleh ' + n('asep') + ', visual oleh ' + n('cecep') + '.'; } },
+    { id: 'deploy', label: '#job-deploy · dry-run', desc: function () { return 'Job deploy landing page oleh ' + n('tuti') + '. Default dry-run; --live hanya lewat gerbang LIVE Owner.'; } },
+    { id: 'crypto', label: '#job-crypto', desc: function () { return 'Job ringkasan berita crypto oleh ' + n('marni') + '.'; } }
+  ];
+
+  var rules = [
+    { t: 'Semua hasil adalah DRAFT', d: 'Tidak ada postingan, pesan terkirim, pembayaran, atau penghapusan tanpa approval Owner. Semuanya masuk Approval Queue dulu.' },
+    { t: 'Jangan ngarang angka, sumber, atau fakta', d: 'Kalau tidak ketemu, bilang tidak ketemu. Setiap klaim faktual wajib ada tautan sumbernya.' },
+    { t: 'Jangan pernah tampilkan API key / secret', d: 'Key hanya hidup di .env. Di chat, key selalu ditulis sebagai ••••.' },
+    { t: 'Tidak ada pembayaran / QRIS tanpa Owner', d: 'Kursi boleh menyiapkan rincian, tidak boleh mengeksekusi pembayaran dalam bentuk apa pun.' },
+    { t: 'Coder dry-run secara default', d: 'Build & deploy hanya jalan dengan flag --live, dan --live hanya aktif lewat gerbang LIVE Owner.' },
+    { t: 'Koordinator tidak mengulang hasil', d: 'Rangkuman Sobirin maksimal 2–3 baris dan menunjuk ke draft-nya, bukan menyalin isinya.' },
+    { t: 'Hasil riset wajib 3 hal', d: 'Tautan sumber + deadline + hasil cek eligibility. Kurang satu, hasil dianggap belum selesai.' },
+    { t: 'Hormati limit token harian', d: 'Kursi yang mencapai limit berhenti, melapor, dan menunggu reset — tidak meminjam jatah kursi lain.' }
+  ];
+
+  function link(host, path) {
+    var url = 'https://' + host + path;
+    return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + host + '</a>';
+  }
+
+  var drafts = {
+    d1: { id: 'd1', seat: 'aceng', ch: 'hackathon', status: 'pending', title: '3 hackathon AI, deadline Desember (dummy)',
+      body: '<ol class="res">' +
+        '<li><b>Nusantara AI Sprint (dummy)</b><br><span class="meta">Sumber: ' + link('nusantara-ai.contoh.test', '/hackathon') + ' · Deadline: 14 Des 2026 · Eligibility: <span class="ok-t">✓ lolos</span> — tim 2–4 orang, terbuka umum</span></li>' +
+        '<li><b>Hack Kota Kembang 2026 (dummy)</b><br><span class="meta">Sumber: ' + link('hackkembang.contoh.test', '/daftar') + ' · Deadline: 20 Des 2026 · Eligibility: <span class="ok-t">✓ lolos</span> — peserta individu/tim, domisili Indonesia</span></li>' +
+        '<li><b>Campus GenAI Cup (dummy)</b><br><span class="meta">Sumber: ' + link('genaicup.contoh.test', '/rules') + ' · Deadline: 28 Des 2026 · Eligibility: <span class="bad-t">✗ tidak lolos</span> — khusus mahasiswa aktif</span></li>' +
+        '</ol>' },
+    d2: { id: 'd2', seat: 'asep', ch: 'caption', status: 'pending', title: 'Caption IG promo landing page (2 versi)',
+      body: '<p style="margin:0 0 8px"><b>Versi A:</b> Landing page baru udah jadi! Semua info produk sekarang ada di satu halaman — cepat, rapi, enak dibuka di HP. Cek link di bio ✨ #LaunchDay #ProdukDummy</p>' +
+        '<p style="margin:0"><b>Versi B:</b> Capek nyari info ke mana-mana? Sekarang cukup satu halaman. Mampir, lihat, langsung tahu. Link di bio 👆 #ProdukDummy</p>' +
+        '<div class="meta" style="margin-top:6px">Visual pendamping disiapkan kursi Visual setelah caption disetujui.</div>' },
+    d3: { id: 'd3', seat: 'marni', ch: 'crypto', status: 'pending', title: 'Ringkasan berita crypto hari ini (3 berita, dummy)',
+      body: '<ol class="res">' +
+        '<li>Koin DMY naik sekitar 4% dalam 24 jam setelah pengumuman kemitraan (dummy).<br><span class="meta">Sumber: ' + link('kripto-news.contoh.test', '/dmy-naik') + '</span></li>' +
+        '<li>Bursa fiktif "TukarAja" menambah pasangan perdagangan baru untuk pengguna lokal (dummy).<br><span class="meta">Sumber: ' + link('kabarbursa.contoh.test', '/tukaraja') + '</span></li>' +
+        '<li>Regulator fiktif menerbitkan draf panduan edukasi aset digital (dummy).<br><span class="meta">Sumber: ' + link('regulasi.contoh.test', '/panduan-aset') + '</span></li>' +
+        '</ol>' }
+  };
+  var draftOrder = ['d1', 'd2', 'd3'];
+  var draftSeq = 3;
+
+  var gate = { value: '', done: false, at: '' };
+
+  function delegHtml() {
+    return 'Tugas tanpa mention, saya pecah dan delegasikan:' +
+      '<div class="card"><h4><span class="tag">DELEGASI</span> Rencana dari ' + n('romlah') + ' (Perencana)</h4>' +
+      '<div class="instr">Pembagian tugas per kursi. Semua keluaran berstatus DRAFT.</div>' +
+      '<ol class="steps">' +
+      '<li>Cari hackathon AI deadline Desember → <b>' + n('aceng') + '</b> (Scout) di #job-hackathon, cek eligibility oleh <b>' + n('ujang') + '</b>.</li>' +
+      '<li>Caption IG promo landing page → <b>' + n('asep') + '</b> (Copywriter) di #job-caption, visual menyusul oleh <b>' + n('cecep') + '</b>.</li>' +
+      '<li>Deploy landing page → <b>' + n('tuti') + '</b> (Coder) <b>dry-run dulu</b> di #job-deploy, tinjau oleh <b>' + n('ujang') + '</b>.</li>' +
+      '<li>Rangkum berita crypto hari ini → <b>' + n('marni') + '</b> (News · Crypto) di #job-crypto.</li>' +
+      '<li>Semua hasil masuk Approval Queue sebagai DRAFT; --live hanya lewat gerbang LIVE Owner.</li>' +
+      '</ol><div class="cstatus"><span class="tag ok">4 job dibuat</span></div></div>';
+  }
+
+  function tutiHtml() {
+    return 'Laporan dry-run landing page:' +
+      '<pre class="log">$ deploy --dry-run --target preview.contoh.test\n✓ build (simulasi) · 12 file · 0 error · 0 warning\n✓ env: API_KEY=••••\n✗ --live tidak dijalankan — menunggu gerbang LIVE Owner</pre>' +
+      '<span class="meta">Ditinjau ' + n('ujang') + ': tidak ada secret di log.</span>';
+  }
+
+  var msgs = {
+    umum: [
+      { who: 'owner', t: '19.02', html: 'Tolong cariin hackathon AI yang deadline-nya bulan depan, bikinin caption IG buat promo landing page, deploy landing page-nya, sama rangkum berita crypto hari ini ya.' },
+      { who: 'sobirin', t: '19.02', html: delegHtml },
+      { who: 'aceng', t: '19.09', html: 'Draft scouting siap. Tiap hasil ada tautan sumber + deadline + cek eligibility.', draft: 'd1' },
+      { who: 'asep', t: '19.11', html: 'Draft caption siap, 2 versi.', draft: 'd2' },
+      { who: 'tuti', t: '19.14', html: tutiHtml, gate: true },
+      { who: 'marni', t: '19.16', html: 'Ringkasan berita crypto hari ini, semua bertautan sumber.', draft: 'd3' },
+      { who: 'marni', t: '19.17', cls: 'sys', html: '⚠ Mencapai limit token harian (300rb/300rb). Berhenti dan menunggu reset 00.00 WIB — tidak meminjam jatah kursi lain.' },
+      { who: 'sobirin', t: '19.18', html: 'Ringkasan: 3 draft menunggu di Approval Queue (hackathon, caption, crypto) + 1 dry-run menunggu gerbang LIVE.<br>Detail ada di draft masing-masing.' }
+    ],
+    hackathon: [
+      { who: 'aceng', t: '19.03', html: 'Mulai scouting. Target: 3 hackathon AI dengan deadline Desember 2026.' },
+      { who: 'ujang', t: '19.08', html: 'Cek selesai: semua hasil punya tautan sumber, deadline, dan hasil eligibility (aturan #7 terpenuhi).' },
+      { who: 'aceng', t: '19.09', html: 'Draft dikirim ke Approval Queue.', draft: 'd1' }
+    ],
+    caption: [
+      { who: 'asep', t: '19.04', html: 'Menulis 2 versi caption, nada santai, tanpa klaim angka.' },
+      { who: 'cecep', t: '19.05', cls: 'sys', html: 'Standby — visual dibuat setelah caption disetujui Owner.' },
+      { who: 'asep', t: '19.11', html: 'Draft dikirim ke Approval Queue.', draft: 'd2' }
+    ],
+    deploy: [
+      { who: 'tuti', t: '19.05', html: 'Mulai build landing page dalam mode dry-run (default).' },
+      { who: 'ujang', t: '19.13', html: 'Tinjauan dry-run: build bersih, key tertulis •••• di log. Aman untuk lanjut jika Owner membuka gerbang.' },
+      { who: 'tuti', t: '19.14', html: tutiHtml, gate: true }
+    ],
+    crypto: [
+      { who: 'marni', t: '19.06', html: 'Mengumpulkan berita crypto hari ini dari 3 sumber.' },
+      { who: 'marni', t: '19.16', html: 'Draft ringkasan dikirim ke Approval Queue.', draft: 'd3' },
+      { who: 'marni', t: '19.17', cls: 'sys', html: '⚠ Limit token harian tercapai. Lapor ke #umum, menunggu reset 00.00 WIB.' }
+    ]
+  };
+
+  var state = { view: 'chat', ch: 'umum', theme: 'light', renaming: null, renameVal: '', addSeq: 0 };
+
+  var TITLES = {
+    home: ['Home', 'Ringkasan kantor hari ini — Senin, 30 Nov 2026 (dummy).'],
+    chat: ['Chat', ''],
+    jobs: ['Jobs', 'Empat job aktif, masing-masing punya channel sendiri.'],
+    approvals: ['Approval Queue', 'Semua hasil kursi berstatus DRAFT sampai Owner menyetujui.'],
+    memory: ['Memori Inti', 'Aturan yang wajib dipatuhi semua kursi.'],
+    settings: ['Settings', 'Pilih model Claude per kursi (simulasi — tidak ada koneksi ke provider).']
+  };
+
+  // ---------- Util ----------
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad(x) { return x < 10 ? '0' + x : '' + x; }
+  function now() { var d = new Date(); return pad(d.getHours()) + '.' + pad(d.getMinutes()); }
+  function money(x) { return '$' + x.toFixed(2).replace('.', ','); }
+  function seatById(id) { for (var i = 0; i < seats.length; i++) if (seats[i].id === id) return seats[i]; return null; }
+  function seatByName(x) { x = x.toLowerCase(); for (var i = 0; i < seats.length; i++) if (seats[i].name.toLowerCase() === x) return seats[i]; return null; }
+  function chById(id) { for (var i = 0; i < CH.length; i++) if (CH[i].id === id) return CH[i]; return CH[0]; }
+  function pendingCount() { var c = 0; draftOrder.forEach(function (id) { if (drafts[id].status === 'pending') c++; }); return c; }
+  function newCount() { return seats.filter(function (s) { return !s.base; }).length; }
+
+  function toast(msg, kind) {
+    var box = $('toasts'), el = document.createElement('div');
+    el.className = 'toast' + (kind ? ' ' + kind : '');
+    el.textContent = msg;
+    box.appendChild(el);
+    while (box.children.length > 3) box.removeChild(box.firstChild);
+    setTimeout(function () {
+      el.classList.add('out');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
+    }, 2800);
+  }
+
+  // Nama: huruf/angka, diawali huruf, 2–16 karakter, unik (agar bisa di-mention).
+  function nameError(name, exceptId) {
+    if (!/^[A-Za-z][A-Za-z0-9]{1,15}$/.test(name)) return 'Nama harus 2–16 huruf/angka, diawali huruf, tanpa spasi.';
+    if (name.toLowerCase() === 'owner') return 'Nama "Owner" dipakai oleh Owner.';
+    var other = seatByName(name);
+    if (other && other.id !== exceptId) return 'Nama "' + name + '" sudah dipakai kursi lain.';
+    return '';
+  }
+
+  // ---------- Komponen ----------
+  function draftCard(d) {
+    var s = seatById(d.seat);
+    var pending = d.status === 'pending';
+    var st = pending ? ['menunggu approval', 'warn'] : d.status === 'approved' ? ['disetujui Owner', 'ok'] : ['ditolak Owner', 'bad'];
+    var dis = pending ? '' : ' disabled';
+    var title = d.title || ('Balasan ' + esc(s.name) + ' (' + esc(s.role) + ')');
+    return '<div class="card draft' + (pending ? '' : ' done') + '">' +
+      '<h4><span class="tag">DRAFT</span>' + title + '</h4>' +
+      '<div class="instr">' + (pending ? 'Tinjau isi draft, lalu Approve atau Reject.' : 'Keputusan Owner sudah dicatat.') + '</div>' +
+      '<div class="dbody">' + d.body + '</div>' +
+      '<div class="actions">' +
+      '<button class="btn primary" type="button" data-act="approve" data-id="' + d.id + '"' + dis + '>Approve</button>' +
+      '<button class="btn danger" type="button" data-act="reject" data-id="' + d.id + '"' + dis + '>Reject</button></div>' +
+      '<div class="cstatus"><span class="tag ' + st[1] + '">' + st[0] + '</span><span class="meta">' + esc(s.name) + ' · ' + chById(d.ch).label + '</span></div></div>';
+  }
+
+  function gateBox() {
+    if (gate.done) {
+      return '<div class="gate"><h4 style="margin:0">Gerbang LIVE Owner — <code>deploy --live</code></h4>' +
+        '<div class="row"><input class="input gate-input" value="LIVE" disabled aria-label="Konfirmasi LIVE">' +
+        '<button class="btn primary gate-btn" type="button" disabled>Deploy --live</button></div>' +
+        '<div class="note ok">✓ Dikonfirmasi Owner pukul ' + gate.at + ' WIB. Gerbang terkunci. (Simulasi mockup — tidak ada deploy nyata.)</div></div>';
+    }
+    return '<div class="gate"><h4 style="margin:0">Gerbang LIVE Owner — <code>deploy --live</code></h4>' +
+      '<div class="instr">Ketik LIVE untuk membuka gerbang.</div>' +
+      '<div class="row"><input class="input gate-input" placeholder="Ketik LIVE" value="' + esc(gate.value) + '" aria-label="Ketik LIVE untuk membuka gerbang">' +
+      '<button class="btn primary gate-btn" type="button" data-act="gate"' + (gate.value === 'LIVE' ? '' : ' disabled') + '>Deploy --live</button></div>' +
+      '<div class="note">Tombol aktif hanya jika diisi persis "LIVE".</div></div>';
+  }
+
+  function msgHtml(m) {
+    var isOwner = m.who === 'owner';
+    var s = isOwner ? null : seatById(m.who);
+    var name = isOwner ? 'Owner' : s.name;
+    var role = isOwner ? 'CEO' : s.role;
+    var body = typeof m.html === 'function' ? m.html() : m.html;
+    var extra = m.draft ? draftCard(drafts[m.draft]) : m.gate ? gateBox() : '';
+    return '<div class="msg' + (isOwner ? ' owner' : '') + (m.cls ? ' ' + m.cls : '') + '">' +
+      '<div class="av">' + (isOwner ? 'OW' : esc(name.slice(0, 2))) + '</div>' +
+      '<div class="mbody"><div class="mhead"><b>' + esc(name) + '</b>' + esc(role) + ' · ' + m.t + '</div>' +
+      '<div class="mtext">' + body + '</div>' + extra + '</div></div>';
+  }
+
+  // ---------- Render ----------
+  function renderNav() {
+    var navs = document.querySelectorAll('.nav');
+    for (var i = 0; i < navs.length; i++) navs[i].classList.toggle('active', navs[i].getAttribute('data-view') === state.view);
+    var c = pendingCount(), b = $('badge');
+    b.textContent = c;
+    b.classList.toggle('zero', c === 0);
+    $('composer-input').placeholder = 'Tulis tugas… mention @' + seatById('tuti').name + ', @' + seatById('aceng').name + ', @' + seatById('asep').name + ', …';
+  }
+
+  function renderChat(scroll) {
+    var tabs = '';
+    CH.forEach(function (c) {
+      tabs += '<button class="tab' + (c.id === state.ch ? ' active' : '') + '" type="button" role="tab" aria-selected="' + (c.id === state.ch) + '" data-act="channel" data-ch="' + c.id + '">' + c.label + '</button>';
+    });
+    $('tabs').innerHTML = tabs;
+    var box = $('msgs'), keep = box.scrollTop, html = '';
+    msgs[state.ch].forEach(function (m) { html += msgHtml(m); });
+    box.innerHTML = html;
+    if (scroll === 'bottom') box.scrollTop = box.scrollHeight;
+    else if (scroll === 'top') box.scrollTop = 0;
+    else box.scrollTop = keep;
+    var ch = chById(state.ch);
+    $('subtitle').innerHTML = ch.label + ' — ' + ch.desc();
+  }
+
+  function renderHome() {
+    var tok = 0, lim = 0, cost = 0, on = 0;
+    seats.forEach(function (s) { tok += s.used; lim += s.limit; cost += s.cost; if (s.st === 'online' || s.st === 'kerja') on++; });
+    $('home-body').innerHTML =
+      '<div class="grid">' +
+      '<div class="card stat"><b>' + pendingCount() + '</b><span>draft menunggu approval</span></div>' +
+      '<div class="card stat"><b>' + on + '/' + seats.length + '</b><span>kursi online / kerja</span></div>' +
+      '<div class="card stat"><b>' + tok + 'rb</b><span>token dari ' + lim + 'rb limit harian</span></div>' +
+      '<div class="card stat"><b>' + money(cost) + '</b><span>biaya hari ini (dummy)</span></div>' +
+      '</div>' +
+      '<div class="card" style="margin-top:16px"><h4>Gerbang LIVE</h4><div class="instr">Deploy --live hanya jalan setelah Owner mengetik LIVE.</div><div class="meta">' +
+      (gate.done ? 'Sudah dikonfirmasi Owner pukul ' + gate.at + ' WIB (simulasi).' : 'Dry-run ' + n('tuti') + ' menunggu konfirmasi LIVE dari Owner.') +
+      '</div><div class="actions"><button class="btn" type="button" data-act="open" data-ch="deploy">Buka #job-deploy</button>' +
+      '<button class="btn" type="button" data-act="view" data-view="approvals">Buka Approval Queue</button></div></div>' +
+      '<p class="meta" style="margin-top:18px">Ini mockup statis: tidak ada backend, tidak ada koneksi ke AI, GitHub, atau API mana pun.</p>';
+  }
+
+  function jobStatus(id) {
+    var d = drafts[id];
+    return d.status === 'pending' ? 'Draft menunggu approval' : d.status === 'approved' ? 'Draft disetujui' : 'Draft ditolak';
+  }
+
+  function renderJobs() {
+    var jobs = [
+      { ch: 'hackathon', name: 'Scouting hackathon AI', who: n('aceng') + ' · ' + n('ujang'), st: jobStatus('d1') },
+      { ch: 'caption', name: 'Caption IG promo landing page', who: n('asep') + ' · ' + n('cecep'), st: jobStatus('d2') },
+      { ch: 'deploy', name: 'Deploy landing page (dry-run)', who: n('tuti') + ' · ' + n('ujang'), st: gate.done ? 'LIVE dikonfirmasi Owner (simulasi)' : 'Dry-run selesai · menunggu gerbang LIVE' },
+      { ch: 'crypto', name: 'Ringkasan berita crypto', who: n('marni'), st: jobStatus('d3') + ' · ' + n('marni') + ' limit tercapai' }
+    ];
+    var h = '';
+    jobs.forEach(function (j) {
+      h += '<div class="card"><h4>' + j.name + '<span class="tag">' + chById(j.ch).label + '</span></h4>' +
+        '<div class="instr">Kursi: ' + j.who + '</div>' +
+        '<div class="actions"><button class="btn" type="button" data-act="open" data-ch="' + j.ch + '">Buka channel</button></div>' +
+        '<div class="cstatus"><span class="meta">Status: ' + j.st + '</span></div></div>';
+    });
+    $('jobs-body').innerHTML = h;
+  }
+
+  function renderApprovals() {
+    var pend = '', done = '';
+    draftOrder.forEach(function (id) {
+      var d = drafts[id];
+      if (d.status === 'pending') pend += draftCard(d); else done += draftCard(d);
+    });
+    $('approvals-body').innerHTML =
+      '<div class="section-t">Menunggu (' + pendingCount() + ')</div>' + (pend || '<p class="meta">Tidak ada draft yang menunggu.</p>') +
+      '<div class="section-t">Gerbang LIVE</div><div class="card"><div class="meta">' +
+      (gate.done ? '✓ Dikonfirmasi Owner pukul ' + gate.at + ' WIB (simulasi).' : 'Dry-run ' + n('tuti') + ' menunggu Owner mengetik LIVE.') +
+      '</div><div class="actions"><button class="btn" type="button" data-act="open" data-ch="deploy">Buka laporan ' + n('tuti') + '</button></div></div>' +
+      '<div class="section-t">Riwayat</div>' + (done || '<p class="meta">Belum ada keputusan.</p>');
+  }
+
+  function renderMemory() {
+    var h = '';
+    rules.forEach(function (r) { h += '<li><b>' + esc(r.t) + '</b><span class="meta">' + esc(r.d) + '</span></li>'; });
+    $('rules').innerHTML = h;
+  }
+
+  function modelOptions(sel) {
+    var o = '';
+    MODELS.forEach(function (m) { o += '<option value="' + m + '"' + (m === sel ? ' selected' : '') + '>' + m + '</option>'; });
+    return o;
+  }
+
+  function renderSettings() {
+    var h = '<div class="srow meta" style="padding-top:0"><span>Kursi</span><span>Model</span><span>Provider</span></div>';
+    seats.forEach(function (s) {
+      h += '<div class="srow"><div><b>' + esc(s.name) + '</b><div class="meta">' + esc(s.role) + '</div></div>' +
+        '<select class="input" data-seat="' + s.id + '" aria-label="Model untuk ' + esc(s.name) + '">' + modelOptions(s.model) + '</select>' +
+        '<span class="meta">' + PROVIDER + '</span></div>';
+    });
+    h += '<p class="meta">Hanya model Claude (Sonnet / Haiku) dari Anthropic. API key tidak pernah ditampilkan atau disimpan di halaman ini (••••).</p>';
+    $('settings-body').innerHTML = h;
+  }
+
+  function renderTeam() {
+    var h = '', tok = 0, cost = 0;
+    seats.forEach(function (s) {
+      tok += s.used; cost += s.cost;
+      var pct = Math.min(100, Math.round(s.used / s.limit * 100));
+      var nameHtml = state.renaming === s.id
+        ? '<input class="input rename-input" id="rename-input" data-id="' + s.id + '" value="' + esc(state.renameVal) + '" maxlength="16" aria-label="Nama baru untuk ' + esc(s.name) + '">'
+        : '<button class="nm tip-l" type="button" data-act="rename" data-id="' + s.id + '" data-tip="Klik untuk ganti nama" aria-label="Ganti nama ' + esc(s.name) + '">' + esc(s.name) + ' <span class="pen" aria-hidden="true">✎</span></button>' +
+          (s.base ? '' : '<span class="new-tag">BARU</span>');
+      h += '<div class="seat"><div class="row1"><div class="av">' + esc(s.name.slice(0, 2)) + '</div>' +
+        '<div class="who"><div>' + nameHtml + '</div><div class="role">' + esc(s.role) + '</div></div>' +
+        '<span class="st s-' + s.st + '"><span class="dot"></span>' + esc(s.label) + '</span></div>' +
+        '<div class="model">' + MODEL_LABEL[s.model] + ' (' + s.model + ') / ' + PROVIDER + '</div>' +
+        '<div class="bar' + (pct >= 100 ? ' full' : '') + '" role="progressbar" aria-valuemin="0" aria-valuemax="' + s.limit + '" aria-valuenow="' + s.used + '" aria-label="Token ' + esc(s.name) + '"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="nums"><span>' + s.used + '/' + s.limit + 'rb token</span><span>' + money(s.cost) + '</span></div>' +
+        (s.note ? '<div class="seatnote">' + esc(s.note) + '</div>' : '') + '</div>';
+    });
+    $('team').innerHTML = h;
+    $('team-title').textContent = 'Tim · ' + seats.length + ' kursi';
+    $('team-sum').textContent = 'Total hari ini: ' + tok + 'rb token · ' + money(cost) + ' (dummy)';
+    var left = MAX_NEW - newCount(), btn = $('add-btn');
+    btn.disabled = left <= 0;
+    if (left <= 0) { btn.setAttribute('data-tip', 'Batas ' + MAX_NEW + ' kursi baru tercapai'); $('add-form').classList.add('hidden'); }
+    else btn.removeAttribute('data-tip');
+    $('add-status').textContent = 'Sisa slot: ' + left + ' dari ' + MAX_NEW + ' kursi baru.';
+    if (state.renaming) {
+      var inp = $('rename-input');
+      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    }
+  }
+
+  function renderView(scroll) {
+    ['home', 'chat', 'jobs', 'approvals', 'memory', 'settings'].forEach(function (v) {
+      $('v-' + v).classList.toggle('hidden', v !== state.view);
+    });
+    $('title').textContent = TITLES[state.view][0];
+    $('subtitle').textContent = TITLES[state.view][1];
+    if (state.view === 'chat') renderChat(scroll);
+    else if (state.view === 'home') renderHome();
+    else if (state.view === 'jobs') renderJobs();
+    else if (state.view === 'approvals') renderApprovals();
+    else if (state.view === 'memory') renderMemory();
+    else if (state.view === 'settings') renderSettings();
+  }
+
+  function renderAll(scroll) { renderNav(); renderView(scroll); renderTeam(); }
+
+  // ---------- Aksi ----------
+  function setDraft(id, status) {
+    var d = drafts[id];
+    if (!d || d.status !== 'pending') return;
+    d.status = status;
+    renderAll('keep');
+    toast(status === 'approved' ? 'Draft disetujui Owner.' : 'Draft ditolak Owner.', status === 'approved' ? 'ok' : 'bad');
+  }
+
+  function openGate() {
+    if (gate.done || gate.value !== 'LIVE') return;
+    gate.done = true;
+    gate.at = now();
+    var t = seatById('tuti');
+    t.label = 'kerja · live (simulasi)';
+    msgs.deploy.push({ who: 'tuti', t: gate.at, html: 'Gerbang LIVE dibuka Owner. <code>deploy --live</code> disimulasikan — ini mockup, tidak ada deploy nyata.' });
+    renderAll('keep');
+    toast('Gerbang LIVE dibuka — deploy disimulasikan.', 'warn');
+  }
+
+  function setTheme(theme) {
+    state.theme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    $('theme-toggle').setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false');
+  }
+
+  function startRename(id) {
+    var s = seatById(id);
+    if (!s) return;
+    state.renaming = id;
+    state.renameVal = s.name;
+    renderTeam();
+  }
+
+  function commitRename(fromBlur) {
+    var id = state.renaming;
+    if (!id) return;
+    var s = seatById(id), val = state.renameVal.trim();
+    if (val === s.name) { state.renaming = null; renderTeam(); return; }
+    var err = nameError(val, id);
+    if (err) {
+      if (fromBlur) { state.renaming = null; renderTeam(); toast('Nama tidak diubah. ' + err, 'bad'); }
+      else toast(err, 'bad');
+      return;
+    }
+    var old = s.name;
+    s.name = val;
+    state.renaming = null;
+    renderAll('keep');
+    toast(old + ' sekarang bernama ' + val + '. Mention: @' + val, 'ok');
+  }
+
+  function cancelRename() { state.renaming = null; renderTeam(); }
+
+  function addAgent() {
+    if (newCount() >= MAX_NEW) { toast('Batas ' + MAX_NEW + ' kursi baru tercapai.', 'bad'); return; }
+    var name = $('add-name').value.trim(), role = $('add-role').value.trim();
+    var model = $('add-model').value, limit = parseInt($('add-limit').value, 10);
+    var err = nameError(name, null);
+    if (!err && (role.length < 2 || role.length > 24)) err = 'Peran wajib diisi (2–24 karakter).';
+    if (!err && MODELS.indexOf(model) < 0) err = 'Model harus Claude Sonnet atau Haiku.';
+    if (!err && !(limit >= 100 && limit <= 1000)) err = 'Limit token harus 100–1000rb.';
+    if (err) { toast(err, 'bad'); return; }
+    state.addSeq++;
+    seats.push({ id: 'agen' + state.addSeq, name: name, role: role, model: model, st: 'online', label: 'online', used: 0, limit: limit, cost: 0, base: false });
+    $('add-name').value = ''; $('add-role').value = '';
+    $('add-limit').value = 300; $('add-limit-out').textContent = '300rb';
+    $('add-form').classList.add('hidden');
+    renderAll('keep');
+    toast('Kursi ' + name + ' ditambahkan. Mention dengan @' + name, 'ok');
+  }
+
+  function replyTemplate(s, text) {
+    var q = '“' + text + '”';
+    if (s.id === 'tuti') {
+      return 'Dry-run disiapkan untuk ' + q + '.<pre class="log">$ deploy --dry-run\n✓ build (simulasi) · 0 error\n✗ --live terkunci — butuh gerbang LIVE Owner</pre>';
+    }
+    if (s.id === 'sobirin') return 'Rencana delegasi untuk ' + q + ': pecah tugas → tunjuk kursi → hasil masuk Approval Queue.';
+    if (s.id === 'aceng') return 'Scouting untuk ' + q + '. Hasil akan memuat tautan sumber + deadline + eligibility (<a href="#">contoh.test</a>).';
+    if (s.id === 'ujang') return 'Catatan tinjauan untuk ' + q + ': belum ada temuan (dummy).';
+    return 'Draft ' + esc(s.role) + ' untuk ' + q + '.<br><span class="meta">Isi dummy — mockup tidak terhubung ke model AI mana pun.</span>';
+  }
+
+  function sendMessage(raw) {
+    var text = raw.trim();
+    if (!text) return;
+    var ch = state.ch, safe = esc(text), t = now();
+    msgs[ch].push({ who: 'owner', t: t, html: safe });
+    renderAll('bottom');
+    var m = text.match(/@([A-Za-z][A-Za-z0-9]*)/);
+    var s = m ? seatByName(m[1]) : null;
+    setTimeout(function () {
+      if (!m) {
+        msgs[ch].push({ who: 'sobirin', t: now(), html: 'Tugas dicatat tanpa mention — saya delegasikan ke kursi yang sesuai. Hasilnya masuk Approval Queue sebagai DRAFT.' });
+      } else if (!s) {
+        msgs[ch].push({ who: 'sobirin', t: now(), cls: 'sys', html: 'Kursi "@' + esc(m[1]) + '" tidak ditemukan. Kursi tersedia: ' + seats.map(function (x) { return '@' + esc(x.name); }).join(', ') + '.' });
+      } else if (s.st === 'limit') {
+        msgs[ch].push({ who: s.id, t: now(), cls: 'sys', html: '⚠ ' + esc(s.name) + ' sedang limit token harian (' + s.used + 'rb/' + s.limit + 'rb). Tugas ditunda sampai reset 00.00 WIB.' });
+        toast(s.name + ' sedang limit token — tugas ditunda.', 'warn');
+      } else {
+        draftSeq++;
+        var id = 'd' + draftSeq;
+        drafts[id] = { id: id, seat: s.id, ch: ch, status: 'pending', title: null, body: replyTemplate(s, safe) };
+        draftOrder.push(id);
+        msgs[ch].push({ who: s.id, t: now(), html: 'Siap, ini draft-nya — menunggu approval Owner.', draft: id });
+      }
+      if (state.view === 'chat' && state.ch === ch) renderAll('bottom'); else renderAll('keep');
+    }, 400);
+  }
+
+  // ---------- Event ----------
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!b || b.disabled) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'approve') setDraft(b.getAttribute('data-id'), 'approved');
+    else if (act === 'reject') setDraft(b.getAttribute('data-id'), 'rejected');
+    else if (act === 'gate') openGate();
+    else if (act === 'view') { state.view = b.getAttribute('data-view'); renderAll('top'); }
+    else if (act === 'channel') { state.ch = b.getAttribute('data-ch'); renderAll('top'); }
+    else if (act === 'open') { state.view = 'chat'; state.ch = b.getAttribute('data-ch'); renderAll('top'); }
+    else if (act === 'theme') setTheme(state.theme === 'dark' ? 'light' : 'dark');
+    else if (act === 'rename') startRename(b.getAttribute('data-id'));
+    else if (act === 'add-toggle') { $('add-form').classList.toggle('hidden'); if (!$('add-form').classList.contains('hidden')) $('add-name').focus(); }
+    else if (act === 'add-cancel') $('add-form').classList.add('hidden');
+  });
+
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el.classList && el.classList.contains('gate-input') && !gate.done) {
+      gate.value = el.value;
+      var btn = el.parentNode.querySelector('.gate-btn');
+      if (btn) btn.disabled = gate.value !== 'LIVE';
+    } else if (el.id === 'rename-input') {
+      state.renameVal = el.value;
+    } else if (el.id === 'add-limit') {
+      $('add-limit-out').textContent = el.value + 'rb';
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.target.id !== 'rename-input') return;
+    if (e.key === 'Enter') { e.preventDefault(); commitRename(false); }
+    else if (e.key === 'Escape') { e.preventDefault(); cancelRename(); }
+  });
+
+  document.addEventListener('focusout', function (e) {
+    if (e.target.id === 'rename-input' && state.renaming === e.target.getAttribute('data-id')) commitRename(true);
+  });
+
+  document.addEventListener('change', function (e) {
+    var sid = e.target.getAttribute && e.target.getAttribute('data-seat');
+    if (!sid) return;
+    var s = seatById(sid);
+    if (s && MODELS.indexOf(e.target.value) >= 0) {
+      s.model = e.target.value;
+      renderSettings(); renderTeam();
+      toast('Model ' + s.name + ' → ' + s.model, 'ok');
+    }
+  });
+
+  $('composer').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var inp = $('composer-input');
+    sendMessage(inp.value);
+    inp.value = '';
+  });
+
+  $('rule-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var t = $('rule-t').value.trim(), d = $('rule-d').value.trim(), msg = $('rule-msg');
+    if (!t || !d) { msg.textContent = 'Judul dan penjelasan wajib diisi.'; toast('Judul dan penjelasan wajib diisi.', 'bad'); return; }
+    rules.push({ t: t, d: d });
+    $('rule-t').value = ''; $('rule-d').value = '';
+    msg.textContent = 'Aturan ke-' + rules.length + ' ditambahkan.';
+    renderMemory();
+    toast('Aturan ke-' + rules.length + ' ditambahkan ke Memori Inti.', 'ok');
+  });
+
+  $('add-form').addEventListener('submit', function (e) { e.preventDefault(); addAgent(); });
+
+  $('add-model').innerHTML = modelOptions('claude-haiku-4-5');
+  setTheme('light');
+  renderAll('top');
+})();
+</script>
+</body>
+</html>
