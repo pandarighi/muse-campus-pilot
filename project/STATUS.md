@@ -8,7 +8,8 @@ Diperbarui: 2026-12-01 · oleh: Muse (koordinator)
 - Dashboard Task #5 di-merge 30 Nov 2026 (PR #6) tetapi **tidak lagi dipakai untuk monitoring** (perbaikan overflow panel Gates DIBATALKAN 30 Nov; monitoring memakai halaman KJT)
 - KJT: halaman statis di `korporat-jaya-terus/` (PR #10, 30 Nov 2026; tema Sakuga, mode gelap, semua agent Claude); desain data live di `docs/design/KJT-LIVE-DESIGN.md` (PR #12, 1 Des 2026; keputusan terbuka K-01–K-11)
 - **Tahap 1 mode live baca-saja di-merge 1 Des 2026 (PR #14)**: `seats.json` + server baca-saja Node.js (10 endpoint GET, token server-side) + parser AGENTS.md/DECISIONS.md + mode live di halaman KJT; `npm test` 31 tes, 31 lolos; REVIEW: PASS putaran 2
-- PR aktif: tidak ada · Issue terbuka: tidak ada (Issue #13 ditutup bot setelah merge PR #14)
+- **Task #16 (perbaikan UI KJT) di-merge 1 Des 2026 (PR #17)**: logo "KJT", pill "Sakuga" dihapus dari header, efek animasi ala Sakuga (CSS-only, tanpa dependensi baru); REVIEW: PASS tanpa blocking; Issue #16 ditutup bot
+- PR aktif: tidak ada · Issue terbuka: tidak ada (Issue #16 ditutup bot setelah merge PR #17)
 
 ## Berikutnya
 1. Owner: buat token fine-grained akun bot (D-11/K-07) dan jalankan server di laptop — run pertama (lihat TESTS.md §8: Node 22+, ceklis S-04, S-05 di jaringan nyata, nama environment preview Vercel, PowerShell 7)
