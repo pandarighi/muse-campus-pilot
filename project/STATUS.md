@@ -1,16 +1,20 @@
 # STATUS
 
-Diperbarui: 2026-11-28 · oleh: Claude (eksekutor)
+Diperbarui: 2026-12-01 · oleh: Muse (koordinator)
 
 ## Posisi
-- Proyek: Pilot Form Proyek (beban uji AI Campus versi Muse)
-- Fase: Gate 1 (PRD) disetujui · **Gate 2 (Desain) DITAHAN**, menunggu PR desain
-- PR aktif: kerangka operasi (Task #1, bukan gate)
+- Proyek: Pilot Form Proyek (beban uji AI Campus versi Muse) + Korporat Jaya Terus (KJT)
+- Gate 1 (PRD) disetujui 28 Nov 2026 · **Gate 2 (Desain) disetujui 29 Nov 2026** (PR #4; 5 status prospek: Baru, Dihubungi, Negosiasi, Deal, Batal)
+- Dashboard Task #5 di-merge 30 Nov 2026 (PR #6) tetapi **tidak lagi dipakai untuk monitoring** (perbaikan overflow panel Gates DIBATALKAN 30 Nov; monitoring memakai halaman KJT)
+- KJT: halaman statis di `korporat-jaya-terus/` (PR #10, 30 Nov 2026; tema Sakuga, mode gelap, semua agent Claude); desain data live di `docs/design/KJT-LIVE-DESIGN.md` (PR #12, 1 Des 2026; keputusan terbuka K-01–K-11)
+- **Tahap 1 mode live baca-saja di-merge 1 Des 2026 (PR #14)**: `seats.json` + server baca-saja Node.js (10 endpoint GET, token server-side) + parser AGENTS.md/DECISIONS.md + mode live di halaman KJT; `npm test` 31 tes, 31 lolos; REVIEW: PASS putaran 2
+- PR aktif: tidak ada · Issue terbuka: tidak ada (Issue #13 ditutup bot setelah merge PR #14)
 
 ## Berikutnya
-1. Owner menyetujui dan merge PR kerangka
-2. Pasang status check `gate-check` sebagai wajib di ruleset
-3. PR Gate 2: spesifikasi desain berversi (`docs/design/`)
+1. Owner: buat token fine-grained akun bot (D-11/K-07) dan jalankan server di laptop — run pertama (lihat TESTS.md §8: Node 22+, ceklis S-04, S-05 di jaringan nyata, nama environment preview Vercel, PowerShell 7)
+2. Tahap 2 (endpoint tulis) — diblokir K-11 (siapa yang memasang label `gate`, desain §4.4); Tahap 3 (direct-chat bridge) butuh desain terpisah; masing-masing Issue terpisah dibuat Owner
+3. Follow-up Task #3 (belum di-Issue-kan): selaraskan PRD F-04 dengan SPEC G2-2; catat G2-1–G2-6 di DECISIONS.md dari D-13; perbarui judul DESIGN-LINK.md "(DITAHAN)"; bawa catatan teknis Gate 3; catat aturan "putusan review wajib diposting sebagai komentar PR" di AGENTS.md atau DECISIONS.md
 
 ## Terblokir
-- Belum ada
+- Tahap 2 menunggu K-11
+- Run pertama server menunggu Owner membuat token bot (D-11) dan menjalankan server di laptop
