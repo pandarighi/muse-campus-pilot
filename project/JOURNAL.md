@@ -2,6 +2,26 @@
 
 Ringkasan per sesi, bukan transkrip. Entri terbaru di atas. Hanya fakta, keputusan, dan sisa pekerjaan.
 
+## 2026-12-01 · Muse · koordinator Task #13 (Tahap 1 KJT live)
+- Tahap 1 (seats.json + server baca-saja + parser + mode live) selesai: REVIEW: FAIL putaran 1 (B-1 skrip `npm test` rusak; B-2 konten akun luar tampil tanpa filter di tab Task) → rework 1 → REVIEW: PASS putaran 2 (uji mutasi reviewer: tiap perbaikan dirusak dan tes yang tepat gagal; 31 tes, 31 lolos).
+- PR #14 di-merge Owner; Issue #13 ditutup bot. K-07 dicatat sebagai D-11, K-06 sebagai D-12.
+- Sisa: run pertama server di laptop Owner (Node 22+, token bot D-11, S-04/S-05); Tahap 2 diblokir K-11; Tahap 3 butuh desain terpisah.
+- Catatan: server belum pernah jalan melawan GitHub asli, di laptop Owner, atau via Tailscale.
+
+## 2026-12-01 · Muse · koordinator Task #11 (desain KJT live)
+- Desain KJT menampilkan data asli (`docs/design/KJT-LIVE-DESIGN.md`, 401 baris) selesai: REVIEW: PASS putaran 3 (13.43 WIB) setelah 2 FAIL + 2 rework; PR #12 di-merge Owner 13.56 WIB; Issue #11 ditutup bot 13.59 WIB.
+- Keputusan terbuka K-01–K-11; K-07 (+K-06) memblokir Tahap 1, K-11 memblokir Tahap 2.
+
+## 2026-11-30 · Muse · koordinator Task #5, #7, #9 (dashboard, KBK, KJT redesign)
+- Task #5 (dashboard monitoring): REVIEW: PASS putaran 2; PR #6 di-merge Owner 18.54 WIB; Issue #5 ditutup bot. Dashboard tidak lagi dipakai untuk monitoring (panel Gates meluber; perbaikan overflow DIBATALKAN — pakai halaman KBK saja).
+- Task #7 (Kantor Budak Korporat, mockup statis): REVIEW: PASS; PR #8 di-merge Owner 21.25 WIB; Issue #7 ditutup bot.
+- Task #9 (redesign Korporat Jaya Terus): KBK diganti nama jadi KJT; tema terang Sakuga VFX + mode gelap ungu pastel; semua agent Claude (browser). REVIEW: PASS; PR #10 di-merge Owner 23.21 WIB; Issue #9 ditutup bot. Project baru "Korporat Jaya Terus" dibuat di claude.ai.
+
+## 2026-11-29 · Muse · koordinator Task #3 (Gate 2)
+- Spesifikasi desain Gate 2 selesai: REVIEW: PASS putaran 2; PR #4 di-merge Owner 22.36 WIB; Issue #3 ditutup bot 22.41 WIB. 5 status prospek disetujui (Baru, Dihubungi, Negosiasi, Deal, Batal).
+- Keputusan komersial 20.45 WIB: lanjutkan (a)+(c) + Google Drive menggantikan (d1), tujuan Organisasi + Team.
+- Sisa (follow-up, belum di-Issue-kan): selaraskan PRD F-04 dengan SPEC G2-2; catat G2-1–G2-6 di DECISIONS.md dari D-13; perbarui judul DESIGN-LINK.md; bawa catatan teknis Gate 3; catat aturan komentar putusan review.
+
 ## 2026-11-28 · Claude · PM + Designer + penyusun kerangka
 - PRD v0.1 disusun dan disetujui Owner (Gate 1, lewat chat; lihat D-09).
 - Wireframe 8 artboard dibuat di canvas Claude Design (privat milik Owner). Gate 2 ditahan.
