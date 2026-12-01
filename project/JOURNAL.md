@@ -2,6 +2,11 @@
 
 Ringkasan per sesi, bukan transkrip. Entri terbaru di atas. Hanya fakta, keputusan, dan sisa pekerjaan.
 
+## 2026-12-01 · Muse · koordinator Task #16 (perbaikan UI KJT)
+- Perbaikan UI halaman Korporat Jaya Terus selesai: logo "KJ" → "KJT", pill "Sakuga" dihapus dari header, efek animasi ala Sakuga (CSS-only: fisika tombol, sheen, denyut pill Live); REVIEW: PASS tanpa blocking.
+- PR #17 di-merge Owner 1 Des 2026; Issue #16 ditutup bot.
+- Author chat 02787aef-57c9-45ab-b031-05f0cd09c824, reviewer chat 7a25d860-527e-4e53-9eac-ec1596a52ae8.
+
 ## 2026-12-01 · Muse · koordinator Task #13 (Tahap 1 KJT live)
 - Tahap 1 (seats.json + server baca-saja + parser + mode live) selesai: REVIEW: FAIL putaran 1 (B-1 skrip `npm test` rusak; B-2 konten akun luar tampil tanpa filter di tab Task) → rework 1 → REVIEW: PASS putaran 2 (uji mutasi reviewer: tiap perbaikan dirusak dan tes yang tepat gagal; 31 tes, 31 lolos).
 - PR #14 di-merge Owner; Issue #13 ditutup bot. K-07 dicatat sebagai D-11, K-06 sebagai D-12.
