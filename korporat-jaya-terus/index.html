@@ -36,7 +36,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* Layout utama */
 .app{display:grid;grid-template-columns:80px minmax(0,1fr) 330px;height:100vh;height:100dvh}
 .side{background:var(--surface);border-right:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:6px}
-.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--violet),var(--pink));display:grid;place-items:center;font-weight:800;font-style:italic;color:var(--on-primary);margin-bottom:10px;border:2px solid var(--ink);box-shadow:var(--shadow-sm)}
+.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--violet),var(--pink));display:grid;place-items:center;font-weight:800;font-style:italic;color:var(--on-primary);margin-bottom:10px;border:2px solid var(--ink);box-shadow:var(--shadow-sm);font-size:14px;letter-spacing:-.03em;white-space:nowrap}
 .nav{position:relative;width:66px;padding:8px 0 6px;border:1.5px solid transparent;background:none;border-radius:var(--rc);color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600}
 .nav svg{width:22px;height:22px}
 .nav:hover{background:var(--chip);color:var(--ink)}
@@ -50,6 +50,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .top h1{font-size:28px;line-height:1.1;font-style:italic;font-weight:800;margin:0}
 .top .sub{font-size:13px;color:var(--muted);flex-basis:100%}
 .pill{font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--chip);border:1.5px solid var(--line);color:var(--accent-t);white-space:nowrap}
+/* Pill Live: titik + cincin berdenyut lembut; teks tidak bergerak agar tetap terbaca */
+body:has(#composer-input:disabled) #mode-pill{display:inline-flex;align-items:center;gap:6px;border-color:var(--violet);animation:livering 2.4s ease-in-out infinite}
+body:has(#composer-input:disabled) #mode-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pink);flex:0 0 auto;animation:livedot 2.4s ease-in-out infinite}
 .view{flex:1;min-height:0;display:flex;flex-direction:column}
 .scroll{flex:1;min-height:0;overflow-y:auto;padding:18px 22px}
 
@@ -72,7 +75,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* Tabs */
 .tabs{display:flex;gap:8px;padding:12px 22px;border-bottom:1.5px solid var(--line);overflow-x:auto;scrollbar-width:thin}
 .tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--chip);color:var(--muted);border-radius:999px;padding:5px 13px;cursor:pointer;font-size:13px;font-weight:700}
-.tab:hover{color:var(--ink)}
+.tab{transition:transform .12s cubic-bezier(.3,1.6,.5,1),box-shadow .12s ease-out}
+.tab:hover{color:var(--ink);transform:translateY(-1px)}
+.tab:active{transform:translateY(1px);box-shadow:none}
 .tab.active{border-color:var(--ink);background:var(--violet);color:var(--on-primary);box-shadow:var(--shadow-sm)}
 
 /* Chat */
@@ -106,10 +111,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .meta{font-size:13px;color:var(--muted)}
 .ok-t{color:var(--ok);font-weight:700} .bad-t{color:var(--bad);font-weight:700}
 .actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
-.btn{border:2px solid var(--ink);background:var(--surface);color:var(--ink);border-radius:var(--rc);padding:6px 14px;cursor:pointer;font-weight:700;box-shadow:3px 3px 0 var(--shadow-c);transition:transform .08s,box-shadow .08s}
-.btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--shadow-c)}
-.btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow-c)}
-.btn.primary{background:var(--violet);color:var(--on-primary)}
+.btn{border:2px solid var(--ink);background:var(--surface);color:var(--ink);border-radius:var(--rc);padding:6px 14px;cursor:pointer;font-weight:700;box-shadow:3px 3px 0 var(--shadow-c);transition:transform .12s cubic-bezier(.3,1.6,.5,1),box-shadow .12s ease-out,background-position .6s ease}
+.btn:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--shadow-c)}
+.btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:0 0 0 var(--shadow-c);transition-duration:.05s}
+.btn:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
+/* Efek ala Sakuga VFX (CSS-only): kilau/sheen menyapu tombol utama saat hover */
+.btn.primary{background:var(--violet) linear-gradient(110deg,transparent 35%,rgba(255,255,255,.38) 50%,transparent 65%) no-repeat;background-size:250% 100%;background-position:130% 0;color:var(--on-primary)}
+.btn.primary:hover:not(:disabled),.btn.primary:focus-visible{background-position:-30% 0}
 .btn.danger{color:var(--bad);border-color:var(--bad)}
 .btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
 .draft.done{opacity:.62;box-shadow:none}
@@ -173,7 +181,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .toast.out{opacity:0;transform:translateY(6px)}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,95,168,.55)}50%{box-shadow:0 0 0 5px rgba(255,95,168,0)}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@keyframes livering{0%,100%{box-shadow:0 0 0 0 rgba(143,141,247,.45)}50%{box-shadow:0 0 0 4px rgba(143,141,247,0)}}
+@keyframes livedot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.75)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* Grid umum */
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
@@ -234,7 +244,7 @@ details.sec summary{cursor:pointer;font-weight:800}
 <body>
 <div class="app">
   <nav class="side" aria-label="Navigasi">
-    <div class="logo" title="Korporat Jaya Terus">KJ</div>
+    <div class="logo" title="Korporat Jaya Terus">KJT</div>
     <button class="nav" data-act="view" data-view="home" aria-label="Home">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
     <button class="nav" data-act="view" data-view="chat" aria-label="Chat">
@@ -255,7 +265,6 @@ details.sec summary{cursor:pointer;font-weight:800}
       <h1 id="title">Chat</h1>
       <span class="pill" id="mode-pill">Mode demo · data dummy</span>
       <button class="btn mode-btn hidden" id="mode-toggle" type="button" data-act="mode">Pindah ke mode demo</button>
-      <span class="pill">Sakuga</span>
       <button class="switch tip-r tip-b" id="theme-toggle" type="button" role="switch" aria-checked="false" data-act="theme" data-tip="Ganti tema terang / gelap">
         <span class="track" aria-hidden="true"><span class="knob"></span></span><span id="theme-label">Mode gelap</span>
       </button>
