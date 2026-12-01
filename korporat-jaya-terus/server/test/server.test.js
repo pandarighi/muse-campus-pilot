@@ -1,0 +1,181 @@
+'use strict';
+// Uji integrasi: server sungguhan di 127.0.0.1 port acak, GitHub diganti fetch palsu.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createGitHubClient } = require('../src/github');
+const { createPoller } = require('../src/fetcher');
+const { createHandler } = require('../src/http');
+const { checkTokenIdentity } = require('../src/main');
+const { loadConfig, isAllowedBindHost, FINE_GRAINED_PREFIX } = require('../src/config');
+const { createFakeFetch, testConfig, FAKE_TOKEN, OWNER, BOT } = require('./fakeGithub');
+
+const HOST = 'kjt.uji:8080';
+const ORIGIN = 'http://kjt.uji:8080';
+
+async function startServer() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kjt-'));
+  const indexFile = path.join(dir, 'index.html');
+  fs.writeFileSync(indexFile, '<!DOCTYPE html><html><body><script>window.x=1</script></body></html>');
+  const cfg = testConfig(indexFile);
+  const fake = createFakeFetch();
+  const gh = createGitHubClient({ token: FAKE_TOKEN, fetchImpl: fake.fakeFetch });
+  const logs = [];
+  const log = (m) => logs.push(m);
+  const poller = createPoller({ gh, cfg, log });
+  await poller.cycle();
+  const server = http.createServer(createHandler({ config: cfg, poller, log }));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  return { server, port, logs, fake, poller, gh, cfg };
+}
+
+function req(port, { method = 'GET', path: p = '/', headers = {} } = {}) {
+  return new Promise((resolve, reject) => {
+    const r = http.request({ host: '127.0.0.1', port, method, path: p, headers: { Host: HOST, ...headers } }, (res) => {
+      let data = '';
+      res.on('data', (c) => { data += c; });
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: data }));
+    });
+    r.on('error', reject);
+    r.end();
+  });
+}
+
+const ENDPOINTS = ['/api/health', '/api/snapshot', '/api/seats', '/api/tasks', '/api/tasks?state=closed', '/api/tasks/13', '/api/timeline', '/api/timeline?since=2026-11-30T00:00:00Z', '/api/approvals', '/api/rules', '/api/status', '/api/deploy'];
+
+test('server: 10 endpoint baca menjawab 200 + JSON, tanpa CORS, tanpa token', async (t) => {
+  const s = await startServer();
+  t.after(() => s.server.close());
+  const all = [];
+  for (const p of ENDPOINTS) {
+    const r = await req(s.port, { path: p, headers: { Origin: ORIGIN, 'Sec-Fetch-Site': 'same-origin' } });
+    assert.equal(r.status, 200, p);
+    assert.match(r.headers['content-type'], /application\/json/);
+    for (const h of Object.keys(r.headers)) assert.ok(!h.startsWith('access-control-'), `${p} mengirim ${h}`);
+    assert.ok(!r.body.includes(FAKE_TOKEN), `${p} memuat token`);
+    JSON.parse(r.body);
+    all.push(r.body);
+  }
+  const snap = JSON.parse(all[1]);
+  for (const k of ['generatedAt', 'seats', 'teamSummary', 'tasks', 'approvals', 'timeline', 'rules', 'decisions', 'status', 'gate', 'gateCheck', 'anomalies']) assert.ok(k in snap, k);
+  assert.ok(!('_internal' in snap));
+  assert.equal(JSON.parse(all[2]).length, 8);
+  assert.ok(JSON.parse(all[4]).every((x) => x.state === 'closed'));
+  // teks GitHub dikirim mentah (di-escape oleh halaman, bukan server)
+  assert.ok(all[1].includes('<script>alert(1)</script>'));
+  for (const l of s.logs) assert.ok(!l.includes(FAKE_TOKEN), 'log memuat token');
+});
+
+test('server: Host/Origin di luar allowlist → 403; lintas situs → 403; POST → 405; path lain → 404', async (t) => {
+  const s = await startServer();
+  t.after(() => s.server.close());
+  assert.equal((await req(s.port, { path: '/api/health', headers: { Host: 'evil.example:8080' } })).status, 403);
+  assert.equal((await req(s.port, { path: '/api/health', headers: { Host: '127.0.0.1' } })).status, 403);
+  assert.equal((await req(s.port, { path: '/api/snapshot', headers: { Origin: 'http://evil.example' } })).status, 403);
+  assert.equal((await req(s.port, { path: '/api/snapshot', headers: { Origin: 'null' } })).status, 403);
+  assert.equal((await req(s.port, { path: '/api/snapshot', headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
+  assert.equal((await req(s.port, { path: '/api/snapshot', headers: { 'Sec-Fetch-Site': 'same-site' } })).status, 403);
+  for (const m of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+    for (const p of ['/api/tasks', '/api/tasks/13/comments', '/api/proposals/seat', '/api/merge']) {
+      assert.equal((await req(s.port, { method: m, path: p, headers: { Origin: ORIGIN, 'X-KJT-Request': '1' } })).status, 405, `${m} ${p}`);
+    }
+  }
+  for (const p of ['/api/merge', '/api/tasks/13/comments', '/api/tasks/abc', '/seats.json', '/server/src/config.js', '/../AGENTS.md', '/api/']) {
+    assert.equal((await req(s.port, { path: p })).status, 404, p);
+  }
+  assert.equal((await req(s.port, { path: '/api/tasks?state=semua' })).status, 400);
+  assert.equal((await req(s.port, { path: '/api/timeline?since=kemarin' })).status, 400);
+  assert.equal((await req(s.port, { path: '/api/tasks/9999' })).status, 404);
+});
+
+test('server: index.html disajikan dengan CSP berbasis hash dan tanpa CORS', async (t) => {
+  const s = await startServer();
+  t.after(() => s.server.close());
+  const r = await req(s.port, { path: '/' });
+  assert.equal(r.status, 200);
+  assert.match(r.headers['content-security-policy'], /script-src 'sha256-/);
+  assert.match(r.headers['content-security-policy'], /connect-src 'self'/);
+  assert.equal(r.headers['x-frame-options'], 'DENY');
+  assert.ok(!Object.keys(r.headers).some((h) => h.startsWith('access-control-')));
+});
+
+test('klien GitHub: hanya GET, token hanya ke api.github.com, ETag dipakai (304) di siklus kedua', async (t) => {
+  const s = await startServer();
+  t.after(() => s.server.close());
+  const n1 = s.fake.calls.length;
+  await s.poller.cycle();
+  const second = s.fake.calls.slice(n1);
+  assert.ok(second.length > 0);
+  assert.ok(second.every((c) => c.headers['If-None-Match']), 'siklus kedua harus kondisional');
+  assert.equal(s.gh.stats.notModified, second.length);
+  for (const c of s.fake.calls) {
+    assert.equal(c.method, 'GET');
+    assert.ok(c.url.startsWith('https://api.github.com/'));
+  }
+  await assert.rejects(() => s.gh.get('https://evil.example/x'), /ditolak/);
+});
+
+test('GitHub gagal → snapshot lama dipertahankan, githubOk=false', async (t) => {
+  const s = await startServer();
+  t.after(() => s.server.close());
+  // siklus gagal: fetch yang selalu menjawab 500
+  const gh2 = createGitHubClient({ token: FAKE_TOKEN, fetchImpl: async () => new Response('x', { status: 500 }) });
+  const poller2 = createPoller({ gh: gh2, cfg: s.cfg, log: () => {} });
+  poller2.state.snapshot = s.poller.state.snapshot;
+  await poller2.cycle();
+  assert.equal(poller2.state.githubOk, false);
+  assert.equal(poller2.state.lastError, 'GitHub 500');
+  assert.ok(poller2.state.snapshot);
+});
+
+test('cek identitas token: bot diterima, akun Owner ditolak', async () => {
+  const cfg = testConfig('/x');
+  const okGh = createGitHubClient({ token: FAKE_TOKEN, fetchImpl: async () => new Response(JSON.stringify({ login: BOT }), { status: 200 }) });
+  assert.equal(await checkTokenIdentity(okGh, cfg), BOT);
+  const ownerGh = createGitHubClient({ token: FAKE_TOKEN, fetchImpl: async () => new Response(JSON.stringify({ login: OWNER }), { status: 200 }) });
+  await assert.rejects(() => checkTokenIdentity(ownerGh, cfg), /akun Owner/);
+  const otherGh = createGitHubClient({ token: FAKE_TOKEN, fetchImpl: async () => new Response(JSON.stringify({ login: 'lain' }), { status: 200 }) });
+  await assert.rejects(() => checkTokenIdentity(otherGh, cfg), /bukan milik/);
+});
+
+test('config: bind hanya Tailscale/loopback; token classic ditolak; pesan galat tanpa token', () => {
+  for (const h of ['0.0.0.0', '::', '192.168.1.10', '10.0.0.1', 'localhost', '100.128.0.1']) assert.equal(isAllowedBindHost(h), false, h);
+  for (const h of ['127.0.0.1', '::1', '100.64.0.1', '100.127.255.254', 'fd7a:115c:a1e0::1']) assert.equal(isAllowedBindHost(h), true, h);
+  const base = { KJT_REPO: 'contoh/repo-uji', KJT_OWNER_LOGIN: OWNER, KJT_BOT_LOGIN: BOT, KJT_BIND_HOST: '100.64.0.1', KJT_PORT: '8080' };
+  const fine = FINE_GRAINED_PREFIX + 'X'.repeat(30);
+  const { config, token } = loadConfig({ ...base, KJT_GITHUB_TOKEN: fine, KJT_ALLOWED_HOSTS: 'kjt-server.contoh.ts.net' });
+  assert.equal(token, fine);
+  assert.ok(!JSON.stringify([...config.allowedHosts, ...config.allowedOrigins, config]).includes(fine));
+  assert.ok(config.allowedHosts.has('100.64.0.1:8080'));
+  assert.ok(config.allowedOrigins.has('https://kjt-server.contoh.ts.net'));
+  const classic = ['gh', 'p_'].join('') + 'Y'.repeat(36);
+  assert.throws(() => loadConfig({ ...base, KJT_GITHUB_TOKEN: classic }), (e) => /classic/.test(e.message) && !e.message.includes(classic));
+  assert.throws(() => loadConfig({ ...base, KJT_GITHUB_TOKEN: fine, KJT_BIND_HOST: '0.0.0.0' }), /0\.0\.0\.0/);
+  assert.throws(() => loadConfig({ ...base, KJT_GITHUB_TOKEN: fine, KJT_BOT_LOGIN: OWNER }), /tidak boleh sama/);
+  assert.throws(() => loadConfig({ ...base }), /KJT_GITHUB_TOKEN/);
+  assert.throws(() => loadConfig({ ...base, KJT_GITHUB_TOKEN: fine, KJT_ALLOWED_HOSTS: '0.0.0.0:8080' }), /ditolak/);
+  // N-c: hanya *.ts.net atau alamat Tailscale/loopback
+  for (const bad of ['evil.example', 'localhost:8080', '192.168.1.5:8080', 'kjt.ts.net.evil.example']) {
+    assert.throws(() => loadConfig({ ...base, KJT_GITHUB_TOKEN: fine, KJT_ALLOWED_HOSTS: bad }), /ditolak/, bad);
+  }
+  assert.ok(loadConfig({ ...base, KJT_GITHUB_TOKEN: fine, KJT_ALLOWED_HOSTS: '127.0.0.1:8080,100.64.0.9:8080' }).config.allowedHosts.has('127.0.0.1:8080'));
+});
+
+test('index.html repo: satu skrip inline, hash CSP cocok, tanpa handler inline (on...=) dan tanpa sumber eksternal', () => {
+  const { buildIndex } = require('../src/http');
+  const crypto = require('node:crypto');
+  const file = path.join(__dirname, '..', '..', 'index.html');
+  const idx = buildIndex(file);
+  const html = fs.readFileSync(file, 'utf8');
+  const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+  assert.equal(scripts.length, 1);
+  const h = crypto.createHash('sha256').update(scripts[0], 'utf8').digest('base64');
+  assert.ok(idx.csp.includes(`'sha256-${h}'`));
+  assert.ok(!/\son[a-z]+\s*=\s*["']/i.test(html.replace(scripts[0], '')), 'ada handler inline di HTML');
+  assert.ok(!/<(script|link|img)[^>]+(src|href)=["']https?:/i.test(html), 'ada sumber eksternal');
+  assert.ok(!/api\.github\.com/.test(html), 'halaman tidak boleh memanggil GitHub langsung (S-02)');
+});
