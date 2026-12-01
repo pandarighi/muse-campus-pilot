@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Korporat Jaya Terus — Mockup Statis (Sakuga)</title>
+<title>Korporat Jaya Terus — Dashboard (mode demo / live baca-saja)</title>
 <style>
 /* Tema terang — terinspirasi token warna Sakuga (CSS ditulis sendiri) */
 :root{
@@ -185,6 +185,27 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .srow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.7fr);gap:10px;align-items:center;padding:10px 0;border-bottom:1.5px solid var(--line)}
 .srow select{width:100%}
 
+/* Mode live (Tahap 1, baca-saja) */
+a.btn{text-decoration:none;display:inline-block}
+.mode-btn{font-size:11.5px;padding:2px 10px;box-shadow:none}
+.banners:empty{display:none}
+.banners{padding:10px 22px 0;display:grid;gap:6px}
+.banner{padding:8px 12px;border:1.5px solid var(--bad);border-radius:12px;color:var(--bad);font-weight:600;font-size:13px;background:var(--surface);overflow-wrap:anywhere}
+.banner.warn{border-color:var(--warn);color:var(--warn)}
+.mtext.pre,.pre{white-space:pre-wrap}
+.msg.luar .mtext{opacity:.8}
+.s-tunggu .dot{background:var(--lav)}
+.s-review .dot{background:var(--violet)}
+.s-butuh .dot{background:var(--bad)}
+.s-butuh{color:var(--bad)}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+.tbl th,.tbl td{border-bottom:1.5px solid var(--line);padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.tbl th{color:var(--muted);font-size:12px}
+.tbl td:first-child{white-space:nowrap}
+details.sec{border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px;background:var(--surface)}
+details.sec summary{cursor:pointer;font-weight:800}
+.toggle-luar{margin-bottom:12px}
+
 /* Tablet: panel tim turun ke bawah */
 @media (max-width:1100px){
   .app{grid-template-columns:76px minmax(0,1fr);height:auto;min-height:100vh}
@@ -232,13 +253,15 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     <header class="top">
       <div class="brand">Korporat Jaya Terus</div>
       <h1 id="title">Chat</h1>
-      <span class="pill">Mockup statis · data dummy</span>
+      <span class="pill" id="mode-pill">Mode demo · data dummy</span>
+      <button class="btn mode-btn hidden" id="mode-toggle" type="button" data-act="mode">Pindah ke mode demo</button>
       <span class="pill">Sakuga</span>
       <button class="switch tip-r tip-b" id="theme-toggle" type="button" role="switch" aria-checked="false" data-act="theme" data-tip="Ganti tema terang / gelap">
         <span class="track" aria-hidden="true"><span class="knob"></span></span><span id="theme-label">Mode gelap</span>
       </button>
       <div class="sub" id="subtitle"></div>
     </header>
+    <div class="banners" id="live-banners" aria-live="polite"></div>
 
     <section class="view" id="v-home"><div class="scroll" id="home-body"></div></section>
 
@@ -247,7 +270,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
       <div class="scroll" id="msgs"></div>
       <form class="composer" id="composer" autocomplete="off">
         <input class="input" id="composer-input" placeholder="Tulis tugas…" aria-label="Tulis pesan">
-        <button class="btn primary" type="submit">Kirim</button>
+        <button class="btn primary" type="submit" id="composer-send">Kirim</button>
       </form>
     </section>
 
@@ -256,9 +279,10 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 
     <section class="view" id="v-memory">
       <div class="scroll">
-        <p class="meta" style="margin-top:0">Memori Inti dibaca semua kursi sebelum bekerja. Aturan baru dari Owner ditambahkan di bawah.</p>
+        <p class="meta" style="margin-top:0" id="memory-intro">Memori Inti dibaca semua kursi sebelum bekerja. Aturan baru dari Owner ditambahkan di bawah.</p>
         <ol class="rules" id="rules"></ol>
-        <div class="card">
+        <div id="memory-live"></div>
+        <div class="card" id="rule-card">
           <h4>Tambah aturan</h4>
           <div class="instr">Isi judul dan penjelasan, lalu tambahkan ke Memori Inti.</div>
           <form class="form" id="rule-form" autocomplete="off">
@@ -277,7 +301,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   <aside class="team" aria-label="Panel tim">
     <div class="team-head"><h2 id="team-title">Tim · 8 kursi</h2></div>
     <div class="meta" id="team-sum"></div>
-    <div class="meta" style="margin-top:4px">Klik nama kursi untuk mengganti nama.</div>
+    <div class="meta" style="margin-top:4px" id="team-hint">Klik nama kursi untuk mengganti nama.</div>
     <div class="team-list" id="team"></div>
     <button class="btn primary add-btn" id="add-btn" type="button" data-act="add-toggle">+ Tambah Agent</button>
     <form class="card add-form hidden" id="add-form" autocomplete="off">
@@ -422,7 +446,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     ]
   };
 
-  var state = { view: 'chat', ch: 'umum', theme: 'light', renaming: null, renameVal: '', addSeq: 0 };
+  var state = { view: 'chat', ch: 'umum', theme: 'light', renaming: null, renameVal: '', addSeq: 0, mode: 'demo' };
 
   var TITLES = {
     home: ['Home', 'Ringkasan kantor hari ini — Senin, 30 Nov 2026 (dummy).'],
@@ -518,13 +542,16 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   function renderNav() {
     var navs = document.querySelectorAll('.nav');
     for (var i = 0; i < navs.length; i++) navs[i].classList.toggle('active', navs[i].getAttribute('data-view') === state.view);
-    var c = pendingCount(), b = $('badge');
+    var c = isLive() ? livePendingCount() : pendingCount(), b = $('badge');
     b.textContent = c;
     b.classList.toggle('zero', c === 0);
+    renderModeChrome();
+    if (isLive()) return;
     $('composer-input').placeholder = 'Tulis tugas… mention @' + seatById('tuti').name + ', @' + seatById('aceng').name + ', @' + seatById('asep').name + ', …';
   }
 
   function renderChat(scroll) {
+    if (isLive()) return renderChatLive(scroll);
     var tabs = '';
     CH.forEach(function (c) {
       tabs += '<button class="tab' + (c.id === state.ch ? ' active' : '') + '" type="button" role="tab" aria-selected="' + (c.id === state.ch) + '" data-act="channel" data-ch="' + c.id + '">' + c.label + '</button>';
@@ -541,6 +568,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   }
 
   function renderHome() {
+    if (isLive()) return renderHomeLive();
     var tok = 0, lim = 0, cost = 0, on = 0;
     seats.forEach(function (s) { tok += s.used; lim += s.limit; cost += s.cost; if (s.st === 'online' || s.st === 'kerja') on++; });
     $('home-body').innerHTML =
@@ -563,6 +591,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   }
 
   function renderJobs() {
+    if (isLive()) return renderJobsLive();
     var jobs = [
       { ch: 'hackathon', name: 'Scouting hackathon AI', who: n('aceng') + ' · ' + n('ujang'), st: jobStatus('d1') },
       { ch: 'caption', name: 'Caption IG promo landing page', who: n('asep') + ' · ' + n('cecep'), st: jobStatus('d2') },
@@ -580,6 +609,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   }
 
   function renderApprovals() {
+    if (isLive()) return renderApprovalsLive();
     var pend = '', done = '';
     draftOrder.forEach(function (id) {
       var d = drafts[id];
@@ -594,6 +624,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   }
 
   function renderMemory() {
+    if (isLive()) return renderMemoryLive();
     var h = '';
     rules.forEach(function (r) { h += '<li><b>' + esc(r.t) + '</b><span class="meta">' + esc(r.d) + '</span></li>'; });
     $('rules').innerHTML = h;
@@ -606,6 +637,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   }
 
   function renderSettings() {
+    if (isLive()) return renderSettingsLive();
     var h = '<div class="srow meta" style="padding-top:0"><span>Kursi</span><span>Model</span><span>Provider</span></div>';
     seats.forEach(function (s) {
       h += '<div class="srow"><div><b>' + esc(s.name) + '</b><div class="meta">' + esc(s.role) + '</div></div>' +
@@ -617,6 +649,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   }
 
   function renderTeam() {
+    if (isLive()) return renderTeamLive();
     var h = '', tok = 0, cost = 0;
     seats.forEach(function (s) {
       tok += s.used; cost += s.cost;
@@ -651,8 +684,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     ['home', 'chat', 'jobs', 'approvals', 'memory', 'settings'].forEach(function (v) {
       $('v-' + v).classList.toggle('hidden', v !== state.view);
     });
-    $('title').textContent = TITLES[state.view][0];
-    $('subtitle').textContent = TITLES[state.view][1];
+    var T = isLive() ? LIVE_TITLES : TITLES;
+    $('title').textContent = T[state.view][0];
+    $('subtitle').textContent = T[state.view][1];
     if (state.view === 'chat') renderChat(scroll);
     else if (state.view === 'home') renderHome();
     else if (state.view === 'jobs') renderJobs();
@@ -773,11 +807,388 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     }, 400);
   }
 
+  // ---------- Mode live (Tahap 1, baca-saja · KJT-LIVE-DESIGN §1, §2, §4) ----------
+  // Data hanya dari server KJT (/api/*). Tidak ada data dummy di mode live.
+  // Semua teks dari GitHub di-render lewat esc() atau textContent, tidak pernah sebagai HTML.
+  var LIVE_POLL_MS = 60000;
+  var live = { available: false, snap: null, err: null, timer: null, retry: null, ch: 'umum', showLuar: false, detail: {} };
+  var BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  var ST_CLASS = { 'kerja': 's-kerja', 'menunggu review': 's-tunggu', 'review': 's-review', 'butuh Owner': 's-butuh', 'standby': 's-standby' };
+  var KIND_TEXT = { issue_opened: 'membuka', pr_opened: 'membuka', comment: 'berkomentar di', review: 'menulis review di', closed: 'menutup', reopened: 'membuka ulang', merged: 'me-merge', labeled: 'mengubah label', unlabeled: 'mengubah label', issue_body: 'badan Issue', pr_review: 'review GitHub di' };
+  var TYPE_TAG = { pr: 'PR', gate: 'GATE', deploy: 'DEPLOY_PROPOSAL', usulan: 'USULAN' };
+  var LIVE_TITLES = {
+    home: ['Home', ''],
+    chat: ['Chat', ''],
+    jobs: ['Jobs', 'Issue Task terbuka di repo. Satu Task = satu channel.'],
+    approvals: ['Approval Queue', 'Approve dan merge hanya dari akun Owner di GitHub.'],
+    memory: ['Memori Inti', 'Aturan repo (AGENTS.md) dan keputusan (DECISIONS.md).'],
+    settings: ['Settings', 'Kursi dari seats.json, baca-saja.']
+  };
+
+  function isLive() { return state.mode === 'live'; }
+  function num(x) { var v = Number(x); return esc(String(isFinite(v) ? v : 0)); }
+  function fmtTime(iso) {
+    var d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d.getTime())) return '—';
+    return d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + pad(d.getHours()) + '.' + pad(d.getMinutes());
+  }
+  function hhmm(iso) { var d = iso ? new Date(iso) : null; return d && !isNaN(d.getTime()) ? pad(d.getHours()) + '.' + pad(d.getMinutes()) : '—'; }
+  // Hanya tautan https ke github.com yang dijadikan <a>. Selain itu tampil sebagai teks.
+  function ghUrl(u) { return typeof u === 'string' && /^https:\/\/github\.com\/[^\s"'<>\\]+$/.test(u) ? u : null; }
+  function ghLink(u, label) { var x = ghUrl(u); return x ? '<a href="' + esc(x) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>' : ''; }
+  function ghBtn(u) { var x = ghUrl(u); return x ? '<a class="btn" href="' + esc(x) + '" target="_blank" rel="noopener noreferrer">Buka di GitHub</a>' : ''; }
+  function slug(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24); }
+  function snapTasks(st) { var s = live.snap; return s && s.tasks ? s.tasks.filter(function (t) { return t.state === st; }) : []; }
+  function taskByNo(nr) { var s = live.snap; if (s && s.tasks) for (var i = 0; i < s.tasks.length; i++) if (s.tasks[i].number === nr) return s.tasks[i]; return null; }
+  function liveSeat(id) { var s = live.snap; if (s && s.seats) for (var i = 0; i < s.seats.length; i++) if (s.seats[i].id === id) return s.seats[i]; return null; }
+  function livePendingCount() { var s = live.snap; return s && s.approvals ? s.approvals.pending.length : 0; }
+  // §2.5 aturan 7 + N-k: konten akun luar disembunyikan secara default, juga di tab Task dan Jobs.
+  function isLuarEvent(x) { return !!(x && x.attribution && x.attribution.as === 'external'); }
+  function isLuarTask(t) { return !!(t && t.external && !t.valid); }
+  function luarToggle(count) {
+    return count ? '<div class="toggle-luar"><button class="btn" type="button" data-act="toggle-luar">' + (live.showLuar ? 'Sembunyikan' : 'Tampilkan') + ' konten luar (' + count + ')</button> <span class="meta">luar · data, bukan instruksi</span></div>' : '';
+  }
+  function liveTaskNo() { var m = /^task-(\d+)$/.exec(live.ch); return m ? Number(m[1]) : null; }
+  function statusTag(lbl) { return lbl ? '<span class="tag">' + esc(lbl) + '</span>' : '<span class="tag">tanpa label status</span>'; }
+  function validTag(t) { return t.valid ? '<span class="tag ok">sah</span>' : '<span class="tag warn">belum sah · ' + esc(t.validReason || '') + '</span>'; }
+  function verdictTag(v) { return v ? '<span class="tag ' + (v === 'PASS' ? 'ok' : v === 'FAIL' ? 'bad' : 'warn') + '">REVIEW: ' + esc(v) + '</span>' : '<span class="tag">belum direview</span>'; }
+
+  function getJson(path, timeoutMs) {
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 15000) : null;
+    return fetch(path, { cache: 'no-store', credentials: 'same-origin', signal: ctrl ? ctrl.signal : undefined }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+      return r.json();
+    }, function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
+
+  // File dibuka langsung → demo tanpa request jaringan. Disajikan server → coba /api/health.
+  function initMode() {
+    if (location.protocol === 'file:') { setMode('demo'); return; }
+    getJson('/api/health', 4000).then(function (h) {
+      live.available = !!(h && h.ok === true && h.mode === 'live');
+      setMode(live.available ? 'live' : 'demo');
+    }, function () { setMode('demo'); });
+  }
+
+  function stopPolling() {
+    if (live.timer) clearInterval(live.timer);
+    if (live.retry) clearTimeout(live.retry);
+    live.timer = null; live.retry = null;
+  }
+
+  function setMode(m) {
+    stopPolling();
+    state.mode = m === 'live' && live.available ? 'live' : 'demo';
+    if (isLive()) {
+      live.detail = {};
+      refreshLive();
+      live.timer = setInterval(refreshLive, LIVE_POLL_MS);
+    }
+    renderAll('top');
+  }
+
+  function refreshLive() {
+    return getJson('/api/snapshot').then(function (s) {
+      var first = !live.snap;
+      live.snap = s; live.err = null;
+      var nr = liveTaskNo();
+      if (nr) loadTask(nr);
+      if (isLive()) renderAll(first ? 'top' : 'keep');
+    }, function (e) {
+      if (e && e.status === 503) {
+        live.err = 'Server belum punya snapshot pertama dari GitHub. Mencoba lagi…';
+        if (!live.retry && isLive()) live.retry = setTimeout(function () { live.retry = null; if (isLive()) refreshLive(); }, 5000);
+      } else {
+        live.err = 'Server KJT tidak terjangkau' + (live.snap ? '. Menampilkan data per ' + hhmm(live.snap.generatedAt) + '.' : '.');
+      }
+      if (isLive()) renderAll('keep');
+    });
+  }
+
+  function loadTask(nr) {
+    var cur = live.detail[nr];
+    if (cur && cur.loading) return;
+    live.detail[nr] = { loading: true, data: cur && cur.data };
+    getJson('/api/tasks/' + nr).then(function (d) {
+      live.detail[nr] = { data: d };
+      if (isLive() && state.view === 'chat' && live.ch === 'task-' + nr) renderChat('keep');
+    }, function (e) {
+      live.detail[nr] = { err: e && e.status === 404 ? 'Issue ini tidak ada di snapshot server.' : 'Gagal memuat detail Task.', data: cur && cur.data };
+      if (isLive() && state.view === 'chat' && live.ch === 'task-' + nr) renderChat('keep');
+    });
+  }
+
+  function liveAction(act, b) {
+    if (act === 'view') { state.view = b.getAttribute('data-view'); renderAll('top'); }
+    else if (act === 'theme') setTheme(state.theme === 'dark' ? 'light' : 'dark');
+    else if (act === 'live-ch') {
+      live.ch = b.getAttribute('data-ch');
+      state.view = 'chat';
+      var nr = liveTaskNo();
+      if (nr) loadTask(nr);
+      renderAll('top');
+    } else if (act === 'toggle-luar') { live.showLuar = !live.showLuar; renderAll('keep'); }
+    // Aksi demo (approve, reject, gate, ganti nama, tambah agent) tidak berlaku di mode live.
+  }
+
+  // Header, banner global, dan elemen demo yang disembunyikan di mode live.
+  function renderModeChrome() {
+    var on = isLive(), s = live.snap;
+    $('mode-pill').textContent = on ? (s ? 'Live · data per ' + hhmm(s.generatedAt) : 'Live · memuat…') : 'Mode demo · data dummy';
+    var mb = $('mode-toggle');
+    mb.classList.toggle('hidden', !live.available);
+    mb.textContent = on ? 'Pindah ke mode demo' : 'Pindah ke mode live';
+    $('team-hint').textContent = on ? 'Kursi dari seats.json. Ganti nama, tambah kursi, dan ganti model lewat PR ke seats.json.' : 'Klik nama kursi untuk mengganti nama.';
+    $('add-btn').classList.toggle('hidden', on);
+    if (on) $('add-form').classList.add('hidden');
+    $('rule-card').classList.toggle('hidden', on);
+    $('rules').classList.toggle('hidden', on);
+    $('memory-live').classList.toggle('hidden', !on);
+    $('memory-intro').textContent = on ? 'Aturan yang berlaku adalah isi AGENTS.md dan DECISIONS.md di repo. Perubahan lewat PR yang di-merge Owner.' : 'Memori Inti dibaca semua kursi sebelum bekerja. Aturan baru dari Owner ditambahkan di bawah.';
+    $('composer-input').disabled = on;
+    $('composer-send').disabled = on;
+    if (on) $('composer-input').placeholder = 'Mode live Tahap 1 hanya baca. Beri tugas lewat Issue dari akun Owner di GitHub.';
+    var h = '';
+    if (on) {
+      if (live.err) h += '<div class="banner">' + esc(live.err) + '</div>';
+      if (s && s.githubOk === false) h += '<div class="banner">Data per ' + esc(fmtTime(s.generatedAt)) + ', GitHub tidak terjangkau.</div>';
+      if (s && s.limitBanner) h += '<div class="banner warn">Batas pemakaian Claude tercapai' + (s.limitBanner.resetText ? ', perkiraan reset ' + esc(s.limitBanner.resetText) : '') + ' (Issue ' + s.limitBanner.issues.map(function (x) { return '#' + num(x); }).join(', ') + ').</div>';
+    }
+    $('live-banners').innerHTML = h;
+  }
+
+  function renderTeamLive() {
+    var s = live.snap, h = '';
+    if (!s) { $('team').innerHTML = '<p class="meta">Memuat data kursi…</p>'; $('team-sum').textContent = ''; return; }
+    s.seats.forEach(function (x) {
+      h += '<div class="seat"><div class="row1"><div class="av">' + esc(String(x.name).slice(0, 2)) + '</div>' +
+        '<div class="who"><div><b>' + esc(x.name) + '</b>' + (x.proposedName ? ' <span class="pill">usulan nama: ' + esc(x.proposedName) + '</span>' : '') + '</div>' +
+        '<div class="role">' + esc(x.role) + ((x.peran || []).join(', ') !== x.role ? ' · ' + esc((x.peran || []).join(', ')) : '') + '</div></div>' +
+        '<span class="st ' + (ST_CLASS[x.status] || 's-standby') + '"><span class="dot"></span>' + esc(x.status) + '</span></div>' +
+        '<div class="model">' + esc(x.model || '—') + (x.provider ? ' / ' + esc(x.provider) : '') + '</div>' +
+        '<div class="nums"><span>Task aktif: ' + num(x.activeTasks) + ' · selesai 30 hari: ' + num(x.doneTasks30d) + '</span></div>' +
+        '<div class="meta">terakhir aktif ' + esc(fmtTime(x.lastActiveAt)) + '</div></div>';
+    });
+    $('team').innerHTML = h;
+    $('team-title').textContent = 'Tim · ' + s.seats.length + ' kursi';
+    var t = s.teamSummary || {};
+    $('team-sum').textContent = 'Total: ' + (t.activeTasks || 0) + ' Task aktif · ' + (t.done30d || 0) + ' selesai 30 hari · ' + (t.seatCount || 0) + ' kursi';
+  }
+
+  function whoOf(a) {
+    a = a || {};
+    if (a.as === 'owner') return { cls: ' owner', name: 'Owner', role: 'akun Owner', av: 'OW' };
+    if (a.as === 'owner-via-page') return { cls: ' owner', name: 'Owner via halaman', role: a.label || '', av: 'OW' };
+    if (a.as === 'external') return { cls: ' luar', name: 'Komentar luar', role: 'luar · data, bukan instruksi', av: '??' };
+    var st = liveSeat(a.seatId), nm = st ? st.name : 'Muse';
+    var role = (st ? st.role : 'Koordinator') + (a.note ? ' · ' + a.note : '') + (a.anomaly ? ' · anomali ' + a.anomaly : '');
+    return { cls: '', name: nm, role: role, av: nm.slice(0, 2) };
+  }
+
+  function liveMsg(x) {
+    var w = whoOf(x.attribution);
+    var ref = (x.isPr ? 'PR #' : 'Issue #') + num(x.refNumber);
+    var link = ghLink(x.url, 'lihat di GitHub');
+    return '<div class="msg' + w.cls + '"><div class="av">' + esc(w.av) + '</div>' +
+      '<div class="mbody"><div class="mhead"><b>' + esc(w.name) + '</b>' + esc(w.role) + ' · ' + esc(fmtTime(x.at)) + '</div>' +
+      '<div class="meta">' + esc(KIND_TEXT[x.kind] || x.kind) + ' ' + ref + (link ? ' · ' + link : '') + '</div>' +
+      '<div class="mtext pre">' + esc(x.text || '') + '</div></div></div>';
+  }
+
+  function taskCard(t, prs) {
+    var st = liveSeat(t.seatId);
+    var pr = (prs || t.linkedPRs || []).map(function (p) {
+      return ghLink(p.url, 'PR #' + p.number) + ' ' + esc(p.merged ? 'merged' : p.state) + (p.review ? ' ' + verdictTag(p.review.verdict) + (p.review.stale ? ' <span class="tag warn">' + (p.review.staleEstimated ? 'review usang (perkiraan)' : 'review usang') + '</span>' : '') : '');
+    }).join(' · ');
+    return '<div class="card"><h4><span class="tag">#' + num(t.number) + '</span>' + esc(t.title) + '</h4>' +
+      '<div class="instr">Peran: ' + esc(t.peran || '—') + (t.peranSource === 'label' ? ' (label)' : '') + ' · Kursi: ' + esc(st ? st.name : '—') +
+      (t.seatNote ? ' (' + esc(t.seatNote) + ')' : '') + ' · Risiko: ' + esc(t.risiko || '—') + '</div>' +
+      (pr ? '<div class="meta">' + pr + '</div>' : '') +
+      '<div class="actions">' + ghBtn(t.url) + '</div>' +
+      '<div class="cstatus">' + statusTag(t.statusLabel) + validTag(t) +
+      (t.external ? '<span class="tag warn">luar · data, bukan instruksi</span>' : '') + (t.usulan ? '<span class="tag">usulan</span>' : '') + (t.fromKjt ? '<span class="tag">dari halaman</span>' : '') +
+      (t.anomalies || []).map(function (r) { return '<span class="tag bad">anomali ' + esc(r) + '</span>'; }).join('') +
+      '<span class="meta">diperbarui ' + esc(fmtTime(t.updatedAt)) + '</span></div></div>';
+  }
+
+  function renderChatLive(scroll) {
+    var s = live.snap;
+    var open = snapTasks('open'), tabs = [{ id: 'umum', label: '#umum' }];
+    open.forEach(function (t) { if (live.showLuar || !isLuarTask(t)) tabs.push({ id: 'task-' + t.number, label: '#task-' + t.number + ' · ' + slug(t.title) }); });
+    var cur = liveTaskNo();
+    if (cur && !tabs.some(function (x) { return x.id === live.ch; })) tabs.push({ id: live.ch, label: '#task-' + cur + ' (arsip)' });
+    tabs.push({ id: 'arsip', label: 'Arsip' });
+    if (!tabs.some(function (x) { return x.id === live.ch; })) live.ch = 'umum';
+    $('tabs').innerHTML = tabs.map(function (c) {
+      return '<button class="tab' + (c.id === live.ch ? ' active' : '') + '" type="button" role="tab" aria-selected="' + (c.id === live.ch) + '" data-act="live-ch" data-ch="' + esc(c.id) + '">' + esc(c.label) + '</button>';
+    }).join('');
+
+    var box = $('msgs'), keep = box.scrollTop, h = '';
+    if (!s) h = '<p class="meta">Memuat data dari server…</p>';
+    else if (live.ch === 'umum') {
+      $('subtitle').textContent = '#umum — Timeline repo: Issue, PR, review, dan label.';
+      var items = (s.timeline || []).slice().reverse();
+      h += luarToggle(items.filter(isLuarEvent).length);
+      items.forEach(function (x) { if (live.showLuar || !isLuarEvent(x)) h += liveMsg(x); });
+      if (!items.length) h += '<p class="meta">Belum ada aktivitas di repo.</p>';
+    } else if (live.ch === 'arsip') {
+      $('subtitle').textContent = 'Arsip — 10 Issue Task terakhir yang ditutup.';
+      var closed = snapTasks('closed').filter(function (t) { return live.showLuar || !isLuarTask(t); }).sort(function (a, b) { return Date.parse(b.closedAt) - Date.parse(a.closedAt); }).slice(0, 10);
+      closed.forEach(function (t) {
+        h += taskCard(t).replace('<div class="actions">', '<div class="actions"><button class="btn" type="button" data-act="live-ch" data-ch="task-' + num(t.number) + '">Buka channel</button>');
+      });
+      if (!closed.length) h = '<p class="meta">Belum ada Task yang ditutup.</p>';
+    } else {
+      var t = taskByNo(cur), d = live.detail[cur] || {};
+      $('subtitle').textContent = t ? t.title + ' · Peran: ' + (t.peran || '—') + ' · Risiko: ' + (t.risiko || '—') + ' · ' + (t.statusLabel || 'tanpa label status') : '#task-' + cur;
+      if (t) h += taskCard(t, d.data && d.data.task ? d.data.task.pullRequests : null);
+      if (d.err) h += '<p class="meta">' + esc(d.err) + '</p>';
+      if (d.data) {
+        if (d.data.partial) h += '<p class="meta">Task sudah ditutup: komentar yang tampil mungkin tidak lengkap.</p>';
+        var evs = d.data.events || [];
+        h += luarToggle(evs.filter(isLuarEvent).length);
+        evs.forEach(function (x) { if (live.showLuar || !isLuarEvent(x)) h += liveMsg(x); });
+      } else if (!d.err) h += '<p class="meta">Memuat isi channel…</p>';
+    }
+    box.innerHTML = h;
+    if (scroll === 'bottom') box.scrollTop = box.scrollHeight;
+    else if (scroll === 'top') box.scrollTop = live.ch === 'umum' ? box.scrollHeight : 0;
+    else box.scrollTop = keep;
+  }
+
+  function renderHomeLive() {
+    var s = live.snap;
+    var d = new Date();
+    $('subtitle').textContent = 'Ringkasan kantor — ' + d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear() + (s ? ' · snapshot ' + fmtTime(s.generatedAt) : '');
+    if (!s) { $('home-body').innerHTML = '<p class="meta">Memuat data dari server…</p>'; return; }
+    var h = '';
+    (s.anomalies || []).forEach(function (a) { h += '<div class="banner" style="margin-bottom:8px">Anomali di Issue #' + num(a.number) + ': ' + esc(a.rule) + ' — ' + esc(a.text) + '</div>'; });
+    if (s.status && s.status.stale) h += '<div class="banner warn" style="margin-bottom:8px">STATUS usang: STATUS.md belum diperbarui lebih dari 48 jam.</div>';
+    var pw = (s.rules && s.rules.parseWarnings) || [];
+    if (pw.length) h += '<div class="banner warn" style="margin-bottom:8px">Peringatan parser: ' + esc(pw.join(' · ')) + '</div>';
+    var hm = s.home || {}, gc = s.gateCheck;
+    h += '<div class="grid">' +
+      '<div class="card stat"><b>' + num(hm.draftsPending) + '</b><span>item menunggu di Approval Queue</span></div>' +
+      '<div class="card stat"><b>' + num(hm.activeSeats) + '/' + num(s.seats.length) + '</b><span>kursi aktif (kerja / review)</span></div>' +
+      '<div class="card stat"><b>' + num(hm.activeTasks) + '</b><span>Task aktif yang sah</span></div>' +
+      '<div class="card stat"><b>' + num(hm.tasksDone7d) + '</b><span>Task selesai 7 hari</span></div>' +
+      '<div class="card stat"><b>' + esc(gc ? gc.conclusion || '—' : '—') + '</b><span>status gate-check di main</span></div>' +
+      '</div>';
+    h += '<div class="card" style="margin-top:16px"><h4>STATUS.md</h4><div class="instr">' + esc(s.status && s.status.updatedLine ? s.status.updatedLine : 'Baris "Diperbarui:" tidak ditemukan') + '</div>' +
+      '<pre class="log">' + esc(s.status ? s.status.text : '') + '</pre></div>';
+    h += '<div class="card" style="margin-top:16px"><h4>Gerbang LIVE</h4>' + gateLiveHtml() +
+      '<div class="actions"><button class="btn" type="button" data-act="view" data-view="approvals">Buka Approval Queue</button></div></div>';
+    $('home-body').innerHTML = h;
+  }
+
+  function gateLiveHtml() {
+    var g = live.snap && live.snap.gate, h = '';
+    if (!g) return '<div class="meta">Tidak ada data.</div>';
+    h += '<div class="instr">Deploy produksi ' + esc(g.target || 'aplikasi ber-Vercel') + ' ditekan Owner sendiri di dashboard Vercel (Gate 5). KJT tidak pernah di-deploy.</div>';
+    if (!g.proposals.length) h += '<div class="meta">Tidak ada deploy yang menunggu.</div>';
+    g.proposals.forEach(function (p) {
+      h += '<div class="meta">' + ghLink(p.url, 'Issue #' + p.number) + ' · ' + esc(p.title) + (p.sha ? ' · SHA <code>' + esc(p.sha.slice(0, 12)) + '</code>' : '') + '</div>';
+    });
+    g.previews.forEach(function (p) {
+      h += '<div class="meta">Preview ' + esc(p.environment || '') + ' · ' + esc(p.state || '—') + ' · <code>' + esc(String(p.sha || '').slice(0, 12)) + '</code> · ' + esc(fmtTime(p.at)) + '</div>';
+    });
+    if (g.gateCheck) h += '<div class="meta">gate-check di main: ' + esc(g.gateCheck.conclusion || '—') + ' · <code>' + esc(String(g.gateCheck.sha || '').slice(0, 12)) + '</code></div>';
+    return h;
+  }
+
+  function renderJobsLive() {
+    var all = snapTasks('open'), h = '';
+    var open = all.filter(function (t) { return live.showLuar || !isLuarTask(t); });
+    if (!live.snap) h = '<p class="meta">Memuat data dari server…</p>';
+    else h += luarToggle(all.filter(isLuarTask).length);
+    open.forEach(function (t) {
+      h += taskCard(t).replace('<div class="actions">', '<div class="actions"><button class="btn" type="button" data-act="live-ch" data-ch="task-' + num(t.number) + '">Buka channel</button>');
+    });
+    if (live.snap && !open.length) h += '<p class="meta">Tidak ada Issue Task terbuka.</p>';
+    $('jobs-body').innerHTML = h;
+  }
+
+  function renderApprovalsLive() {
+    var s = live.snap;
+    if (!s) { $('approvals-body').innerHTML = '<p class="meta">Memuat data dari server…</p>'; return; }
+    var pend = '', hist = '';
+    s.approvals.pending.forEach(function (p) {
+      var instr = p.type === 'usulan' ? 'Usulan dari bot. Periksa di GitHub lalu beri label mulai dari akun Owner bila setuju.'
+        : p.type === 'deploy' ? 'Periksa SHA, bukti test, security review, dan rencana rollback. Deploy ditekan Owner di Vercel.'
+        : 'Periksa review, lalu approve dan merge dari akun Owner di GitHub.';
+      pend += '<div class="card"><h4><span class="tag">' + esc(TYPE_TAG[p.type] || p.type) + '</span>#' + num(p.number) + ' ' + esc(p.title) + '</h4>' +
+        '<div class="instr">' + instr + '</div>' +
+        '<div class="actions">' + ghBtn(p.url) + '</div>' +
+        '<div class="cstatus">' + (p.type === 'pr' || p.type === 'gate' ? verdictTag(p.verdict) +
+          (p.stale ? '<span class="tag warn">' + (p.staleEstimated ? 'review usang (perkiraan)' : 'review usang') + '</span>' : '') +
+          (p.headSha ? '<span class="meta">head <code>' + esc(p.headSha.slice(0, 7)) + '</code>' + (p.reviewedSha ? ' · direview <code>' + esc(p.reviewedSha.slice(0, 7)) + '</code>' : '') + '</span>' : '')
+          : p.type === 'usulan' ? '<span class="tag warn">' + esc(p.reason || 'belum sah') + '</span>' : '<span class="tag warn">menunggu Owner</span>') +
+        '</div></div>';
+    });
+    s.approvals.history.forEach(function (p) {
+      hist += '<div class="card draft done"><h4><span class="tag">PR</span>#' + num(p.number) + ' ' + esc(p.title) + '</h4>' +
+        '<div class="cstatus">' + verdictTag(p.verdict) + '<span class="tag ' + (p.merged ? 'ok' : 'bad') + '">' + (p.merged ? 'merged' : 'ditutup') + '</span>' +
+        '<span class="meta">' + (p.mergedBy ? 'oleh ' + esc(p.mergedBy) + ' · ' : '') + esc(fmtTime(p.closedAt)) + '</span> ' + ghLink(p.url, 'GitHub') + '</div></div>';
+    });
+    $('approvals-body').innerHTML =
+      '<div class="section-t">Menunggu (' + s.approvals.pending.length + ')</div>' + (pend || '<p class="meta">Tidak ada yang menunggu.</p>') +
+      '<div class="section-t">Gerbang LIVE</div><div class="card">' + gateLiveHtml() + '</div>' +
+      '<div class="section-t">Riwayat (14 hari)</div>' + (hist || '<p class="meta">Belum ada PR yang di-merge atau ditutup.</p>');
+  }
+
+  function renderMemoryLive() {
+    var s = live.snap, h = '';
+    if (!s) { $('memory-live').innerHTML = '<p class="meta">Memuat data dari server…</p>'; return; }
+    var r = s.rules || {};
+    if ((r.parseWarnings || []).length) h += '<div class="banner warn">Peringatan parser: ' + esc(r.parseWarnings.join(' · ')) + '</div>';
+    h += '<div class="section-t">Aturan (AGENTS.md)</div>';
+    (r.agentsSections || []).forEach(function (sec) {
+      var inner = '', parsed = false;
+      if (sec.no === 4 && (r.risiko || []).length) {
+        parsed = true;
+        inner += '<table class="tbl"><tr><th>Risiko</th><th>Contoh</th><th>Syarat</th></tr>' + r.risiko.map(function (x) {
+          return '<tr><td><b>' + esc(x.level) + '</b></td><td>' + esc(x.contoh) + '</td><td>' + esc(x.syarat) + '</td></tr>';
+        }).join('') + '</table>';
+      } else if (sec.no === 8 && (r.larangan || []).length) {
+        parsed = true;
+        inner += '<ul>' + r.larangan.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+      }
+      // N-h: teks mentah §4/§8 hanya terbuka bila parser memberi peringatan; selain itu dilipat.
+      var raw = '<pre class="log">' + esc(sec.text) + '</pre>';
+      inner += parsed && !(r.parseWarnings || []).length ? '<details><summary class="meta">Teks mentah</summary>' + raw + '</details>' : raw;
+      h += '<details class="sec"' + (sec.no === 4 || sec.no === 8 ? ' open' : '') + '><summary>§' + num(sec.no) + ' ' + esc(sec.title) + '</summary>' + inner + '</details>';
+    });
+    h += '<div class="section-t">Keputusan (DECISIONS.md)</div><table class="tbl"><tr><th>ID</th><th>Tanggal</th><th>Keputusan</th><th>Oleh</th></tr>' +
+      (s.decisions || []).map(function (x) {
+        return '<tr><td><b>' + esc(x.id) + '</b></td><td>' + esc(x.tanggal) + '</td><td>' + esc(x.keputusan) + '</td><td>' + esc(x.oleh) + '</td></tr>';
+      }).join('') + '</table>' +
+      '<p class="meta">Usulan aturan dari halaman tersedia di Tahap 2. Perubahan AGENTS.md tetap Task HIGH.</p>';
+    $('memory-live').innerHTML = h;
+  }
+
+  function renderSettingsLive() {
+    var s = live.snap;
+    if (!s) { $('settings-body').innerHTML = '<p class="meta">Memuat data dari server…</p>'; return; }
+    var h = '<div class="srow meta" style="padding-top:0"><span>Kursi</span><span>Model</span><span>Provider</span></div>';
+    s.seats.forEach(function (x) {
+      h += '<div class="srow"><div><b>' + esc(x.name) + '</b><div class="meta">' + esc(x.role) + '</div></div>' +
+        '<span>' + esc(x.model || '—') + '</span><span class="meta">' + esc(x.provider || '—') + '</span></div>';
+    });
+    var m = s.seatsMeta || {};
+    h += '<p class="meta">Daftar model (nama di pemilih model claude.ai): ' + esc((m.models || []).join(', ')) + ' · kursi baru maksimal ' + num(m.maxNew) + '.</p>' +
+      '<p class="meta">Baca-saja. Mengganti model atau nama kursi lewat PR ke seats.json yang di-merge Owner. Tidak ada API key di halaman ini.</p>';
+    $('settings-body').innerHTML = h;
+  }
+
   // ---------- Event ----------
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!b || b.disabled) return;
     var act = b.getAttribute('data-act');
+    if (act === 'mode') { setMode(isLive() ? 'demo' : 'live'); return; }
+    if (isLive()) { liveAction(act, b); return; }
     if (act === 'approve') setDraft(b.getAttribute('data-id'), 'approved');
     else if (act === 'reject') setDraft(b.getAttribute('data-id'), 'rejected');
     else if (act === 'gate') openGate();
@@ -791,6 +1202,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   });
 
   document.addEventListener('input', function (e) {
+    if (isLive()) return;
     var el = e.target;
     if (el.classList && el.classList.contains('gate-input') && !gate.done) {
       gate.value = el.value;
@@ -804,16 +1216,19 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   });
 
   document.addEventListener('keydown', function (e) {
+    if (isLive()) return;
     if (e.target.id !== 'rename-input') return;
     if (e.key === 'Enter') { e.preventDefault(); commitRename(false); }
     else if (e.key === 'Escape') { e.preventDefault(); cancelRename(); }
   });
 
   document.addEventListener('focusout', function (e) {
+    if (isLive()) return;
     if (e.target.id === 'rename-input' && state.renaming === e.target.getAttribute('data-id')) commitRename(true);
   });
 
   document.addEventListener('change', function (e) {
+    if (isLive()) return;
     var sid = e.target.getAttribute && e.target.getAttribute('data-seat');
     if (!sid) return;
     var s = seatById(sid);
@@ -826,6 +1241,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 
   $('composer').addEventListener('submit', function (e) {
     e.preventDefault();
+    if (isLive()) { toast('Mode live Tahap 1 hanya baca. Buat Issue dari akun Owner di GitHub.', 'warn'); return; }
     var inp = $('composer-input');
     sendMessage(inp.value);
     inp.value = '';
@@ -833,6 +1249,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 
   $('rule-form').addEventListener('submit', function (e) {
     e.preventDefault();
+    if (isLive()) return;
     var t = $('rule-t').value.trim(), d = $('rule-d').value.trim(), msg = $('rule-msg');
     if (!t || !d) { msg.textContent = 'Judul dan penjelasan wajib diisi.'; toast('Judul dan penjelasan wajib diisi.', 'bad'); return; }
     rules.push({ t: t, d: d });
@@ -842,11 +1259,11 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     toast('Aturan ke-' + rules.length + ' ditambahkan ke Memori Inti.', 'ok');
   });
 
-  $('add-form').addEventListener('submit', function (e) { e.preventDefault(); addAgent(); });
+  $('add-form').addEventListener('submit', function (e) { e.preventDefault(); if (!isLive()) addAgent(); });
 
   $('add-model').innerHTML = modelOptions('claude-haiku-4-5');
   setTheme('light');
-  renderAll('top');
+  initMode();
 })();
 </script>
 </body>

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "maxNew": 4,
+  "models": ["Sonnet 4.5", "Haiku 4.5", "Opus 5.5"],
+  "seats": [
+    { "id": "sobirin", "name": "Sobirin", "role": "Koordinator",  "kind": "muse",     "peran": ["Koordinator"] },
+    { "id": "romlah",  "name": "Romlah",  "role": "Perencana",    "kind": "author",   "peran": ["PM", "Architect"],                     "model": "Opus 5.5" },
+    { "id": "tuti",    "name": "Tuti",    "role": "Coder",        "kind": "author",   "peran": ["Backend", "Frontend", "DB", "DevOps"], "model": "Opus 5.5" },
+    { "id": "ujang",   "name": "Ujang",   "role": "Peninjau",     "kind": "reviewer", "peran": ["Reviewer", "QA", "Security"],          "model": "Sonnet 4.5" },
+    { "id": "cecep",   "name": "Cecep",   "role": "Visual",       "kind": "author",   "peran": ["Designer"],                            "model": "Haiku 4.5" },
+    { "id": "aceng",   "name": "Aceng",   "role": "Scout",        "kind": "author",   "peran": ["Scout"],                               "model": "Haiku 4.5" },
+    { "id": "asep",    "name": "Asep",    "role": "Copywriter",   "kind": "author",   "peran": ["Copywriter"],                          "model": "Haiku 4.5" },
+    { "id": "marni",   "name": "Marni",   "role": "Riset Berita", "kind": "author",   "peran": ["Riset"],                               "model": "Haiku 4.5" }
+  ]
+}
