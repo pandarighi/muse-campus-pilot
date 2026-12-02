@@ -2,6 +2,14 @@
 
 Ringkasan per sesi, bukan transkrip. Entri terbaru di atas. Hanya fakta, keputusan, dan sisa pekerjaan.
 
+## 2026-12-02 · Muse · koordinator Task #27 (tes parser DECISIONS.md 15 baris)
+
+- Tes parser yang usang diperbaiki: "12 baris (D-11, D-12)" → "15 baris (D-14, D-15, D-16)" (PR #26 menambah D-14/D-15/D-16); D-13 ditegaskan tidak ada (dicadangkan untuk G2-1–G2-6); D-15 dicek memuat "Digantikan oleh D-16"; npm test 31/31 (sebelumnya 30/1).
+- Uji mutasi author (hapus D-14/D-15/D-16, ubah angka, hapus penanda, ganti D-16 jadi D-13) semuanya tertangkap; REVIEW: PASS tanpa blocking.
+- PR #28 di-merge Owner 2 Des 2026; Issue #27 ditutup bot.
+- Author chat 70a32f54-f42e-43ee-9b0c-86fcb7eb60fb, reviewer chat ee08cb6c-cd69-4f11-a519-30502eda4959.
+- Catatan: tes kini mengunci jumlah tepat 15 baris — keputusan D-17 nanti akan membuatnya gagal lagi; !includes('D-13') juga gagal saat D-13 akhirnya diisi. Temuan reviewer #6 (bukti uji Node koordinator) dijawab: uji Node v24.22.1 dijalankan koordinator di mesinnya sendiri, sesi browser reviewer tidak punya terminal. Unduhan file author sempat tertahan 2x karena permintaan izin Chrome laptop tidak dijawab; percobaan ke-2 diterima.
+
 ## 2026-12-02 · Muse · koordinator Task #22 (tes CSP 3 skrip)
 
 - Tes CSP yang usang diperbaiki: "satu skrip inline" → "tiga skrip inline" (PR #20 menambah tooltip.js + button.js Sakuga); hash CSP dicek untuk ketiga blok; cek vendor byte-identik ditambahkan (tooltip 77e1819e…, button a44b5b45…); npm test 31/31 (sebelumnya 30/1).
