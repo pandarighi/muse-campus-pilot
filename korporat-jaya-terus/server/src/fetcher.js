@@ -44,10 +44,19 @@ async function fetchRaw(gh, cfg, nowMs) {
   // Tambahan per item: kegagalan dicatat sebagai peringatan, tidak menggagalkan siklus.
   const soft = async (label, f) => { try { return await f(); } catch (e) { warnings.push(`${label}: ${e.message}`); return null; } };
 
-  const eventTargets = issues.filter((i) => {
-    const ls = labelSet(i);
-    return i.state === 'open' || (recent(i) && (ls.has('sumber:kjt') || ls.has('status:done') || ls.has('mulai')));
-  });
+  // Cakupan event per item (audit §6.1 + A-5..A-7, Issue #30):
+  // - Issue: terbuka; jendela 30 hari dengan sumber:kjt/status:done/mulai (seperti Tahap 1);
+  //   ditambah semua umur bila berlabel mulai, sumber:kjt, gate atau gate:* (penanda Owner, A-1, A-3, A-5).
+  // - PR: terbuka, jendela 30 hari, atau berlabel gate/gate:* (A-6 unlabeled, A-7).
+  // Di luar itu, event hanya terbaca lewat /issues/events (200 event terbaru); batas ini dicatat di laporan audit.
+  const hasGate = (x) => [...labelSet(x)].some((l) => /^gate(?::.*)?$/.test(l));
+  const eventTargets = [
+    ...issues.filter((i) => {
+      const ls = labelSet(i);
+      return i.state === 'open' || (recent(i) && (ls.has('sumber:kjt') || ls.has('status:done') || ls.has('mulai'))) || ls.has('mulai') || ls.has('sumber:kjt') || hasGate(i);
+    }),
+    ...pulls.filter((p) => p.state === 'open' || recent(p) || hasGate(p)),
+  ];
   const issueEvents = {};
   await pool(eventTargets, 4, async (i) => {
     const r = await soft(`events #${i.number}`, () => gh.getAll(`${R}/issues/${i.number}/events?per_page=100`, 3));
