@@ -77,7 +77,7 @@ Nilai asli hanya ada di laptop server. Jangan menulisnya ke file yang di-commit 
    cd korporat-jaya-terus/server
    npm run check && npm test
    ```
-   Hasil yang diharapkan: `# tests 31`, `# pass 31`, `# fail 0`.
+   Hasil yang diharapkan: `# tests 51`, `# pass 51`, `# fail 0`.
 6. **Jalankan**: `npm start` (sama dengan `node src/main.js`). Log yang diharapkan: `token terverifikasi milik akun bot`, `KJT server baca-saja aktif: ...`, lalu `poll ok ...` tiap 60 detik.
 7. **Akses dari perangkat Owner**: `http://<TAILSCALE-IP>:<PORT>/`.
    Pilihan lain lewat `tailscale serve` (bukan `funnel`): set `KJT_BIND_HOST=127.0.0.1`, `KJT_ALLOWED_HOSTS=<NAMA>.<TAILNET>.ts.net`, lalu `tailscale serve --bg <PORT>`. Pastikan `tailscale funnel status` kosong.

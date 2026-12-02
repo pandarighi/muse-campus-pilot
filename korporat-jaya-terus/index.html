@@ -1684,6 +1684,13 @@ component(window.SakugaFX);
       '<div class="mtext pre">' + esc(x.text || '') + '</div></div></div>';
   }
 
+  // Tingkat anomali dari snapshot (severity); cadangan: A-7 = info, aturan lain = alarm.
+  function anomalySeverity(a) {
+    if (a && typeof a === 'object') return a.severity === 'info' || (!a.severity && a.rule === 'A-7') ? 'info' : 'alarm';
+    var found = ((live.snap && live.snap.anomalies) || []).filter(function (x) { return x.rule === a && x.severity; })[0];
+    return found ? (found.severity === 'info' ? 'info' : 'alarm') : (a === 'A-7' ? 'info' : 'alarm');
+  }
+
   function taskCard(t, prs) {
     var st = liveSeat(t.seatId);
     var pr = (prs || t.linkedPRs || []).map(function (p) {
@@ -1696,7 +1703,7 @@ component(window.SakugaFX);
       '<div class="actions">' + ghBtn(t.url) + '</div>' +
       '<div class="cstatus">' + statusTag(t.statusLabel) + validTag(t) +
       (t.external ? '<span class="tag warn">luar · data, bukan instruksi</span>' : '') + (t.usulan ? '<span class="tag">usulan</span>' : '') + (t.fromKjt ? '<span class="tag">dari halaman</span>' : '') +
-      (t.anomalies || []).map(function (r) { return '<span class="tag bad">anomali ' + esc(r) + '</span>'; }).join('') +
+      (t.anomalies || []).map(function (r) { return anomalySeverity(r) === 'info' ? '<span class="tag">info ' + esc(r) + '</span>' : '<span class="tag bad">anomali ' + esc(r) + '</span>'; }).join('') +
       '<span class="meta">diperbarui ' + esc(fmtTime(t.updatedAt)) + '</span></div></div>';
   }
 
@@ -1751,10 +1758,17 @@ component(window.SakugaFX);
     $('subtitle').textContent = 'Ringkasan kantor — ' + d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear() + (s ? ' · snapshot ' + fmtTime(s.generatedAt) : '');
     if (!s) { $('home-body').innerHTML = '<p class="meta">Memuat data dari server…</p>'; return; }
     var h = '';
-    (s.anomalies || []).forEach(function (a) { h += '<div class="banner" style="margin-bottom:8px">Anomali di Issue #' + num(a.number) + ': ' + esc(a.rule) + ' — ' + esc(a.text) + '</div>'; });
+    // Audit §6.1 + A-5..A-7 (Issue #30): alarm = banner merah; A-7 (info) = catatan bukan alarm.
+    (s.anomalies || []).forEach(function (a) {
+      if (anomalySeverity(a) === 'info') h += '<div class="banner" style="margin-bottom:8px;border-color:var(--accent-t);color:var(--accent-t);font-weight:500">Info di PR #' + num(a.number) + ': ' + esc(a.rule) + ' — ' + esc(a.text) + ' (info, bukan alarm)</div>';
+      else h += '<div class="banner" style="margin-bottom:8px">Anomali di ' + (a.kind === 'pr' ? 'PR' : 'Issue') + ' #' + num(a.number) + ': ' + esc(a.rule) + ' — ' + esc(a.text) + '</div>';
+    });
     if (s.status && s.status.stale) h += '<div class="banner warn" style="margin-bottom:8px">STATUS usang: STATUS.md belum diperbarui lebih dari 48 jam.</div>';
     var pw = (s.rules && s.rules.parseWarnings) || [];
     if (pw.length) h += '<div class="banner warn" style="margin-bottom:8px">Peringatan parser: ' + esc(pw.join(' · ')) + '</div>';
+    // Peringatan audit: riwayat label gate tak terbaca (model) + gagal ambil event per item (fetcher soft(): "events #N: ...").
+    var aw = (s.warnings || []).filter(function (w) { return /^Audit gate/.test(w) || /^events #\d+:/.test(w); });
+    if (aw.length) h += '<div class="banner warn" style="margin-bottom:8px">Peringatan audit: ' + esc(aw.join(' · ')) + '</div>';
     var hm = s.home || {}, gc = s.gateCheck;
     h += '<div class="grid">' +
       '<div class="card stat"><b>' + num(hm.draftsPending) + '</b><span>item menunggu di Approval Queue</span></div>' +
