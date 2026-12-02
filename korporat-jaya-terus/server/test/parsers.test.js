@@ -34,11 +34,15 @@ test('AGENTS.md dipotong per judul "## <n>." menjadi 9 bagian dengan teks', () =
   assert.match(a.agentsSections[4].text, /UNCERTAIN bukan PASS/);
 });
 
-test('DECISIONS.md versi PR ini (D-11, D-12) terbaca 12 baris tanpa peringatan', () => {
+test('DECISIONS.md versi PR ini (D-14, D-15, D-16) terbaca 15 baris tanpa peringatan; D-13 dicadangkan', () => {
   const d = parseDecisions(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'project', 'DECISIONS.md'), 'utf8'));
-  assert.equal(d.decisions.length, 12);
+  const ids = d.decisions.map((x) => x.id);
+  assert.equal(d.decisions.length, 15);
+  assert.deepEqual(ids, [...Array.from({ length: 12 }, (_, i) => `D-${String(i + 1).padStart(2, '0')}`), 'D-14', 'D-15', 'D-16']);
   assert.equal(d.decisions[10].id, 'D-11');
   assert.equal(d.decisions[11].id, 'D-12');
+  assert.ok(!ids.includes('D-13')); // D-13 sengaja kosong: dicadangkan untuk G2-1–G2-6, bukan hilang
+  assert.match(d.decisions.find((x) => x.id === 'D-15').keputusan, /Digantikan oleh D-16/);
   assert.deepEqual(d.parseWarnings, []);
 });
 
