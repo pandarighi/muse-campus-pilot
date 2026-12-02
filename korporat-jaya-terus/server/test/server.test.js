@@ -165,17 +165,31 @@ test('config: bind hanya Tailscale/loopback; token classic ditolak; pesan galat 
   assert.ok(loadConfig({ ...base, KJT_GITHUB_TOKEN: fine, KJT_ALLOWED_HOSTS: '127.0.0.1:8080,100.64.0.9:8080' }).config.allowedHosts.has('127.0.0.1:8080'));
 });
 
-test('index.html repo: satu skrip inline, hash CSP cocok, tanpa handler inline (on...=) dan tanpa sumber eksternal', () => {
+test('index.html repo: tiga skrip inline, hash CSP cocok, tanpa handler inline (on...=) dan tanpa sumber eksternal', () => {
   const { buildIndex } = require('../src/http');
   const crypto = require('node:crypto');
   const file = path.join(__dirname, '..', '..', 'index.html');
   const idx = buildIndex(file);
   const html = fs.readFileSync(file, 'utf8');
-  const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
-  assert.equal(scripts.length, 1);
-  const h = crypto.createHash('sha256').update(scripts[0], 'utf8').digest('base64');
-  assert.ok(idx.csp.includes(`'sha256-${h}'`));
-  assert.ok(!/\son[a-z]+\s*=\s*["']/i.test(html.replace(scripts[0], '')), 'ada handler inline di HTML');
+  const inlineScript = /(<script(?![^>]*\bsrc=)[^>]*>)([\s\S]*?)(<\/script>)/gi;
+  const scripts = [...html.matchAll(inlineScript)].map((m) => m[2]);
+  // 2 blok vendor Sakuga VFX (tooltip.js + button.js, Task #19) + 1 skrip aplikasi
+  assert.equal(scripts.length, 3);
+  for (const [i, s] of scripts.entries()) {
+    const h = crypto.createHash('sha256').update(s, 'utf8').digest('base64');
+    assert.ok(idx.csp.includes(`'sha256-${h}'`), `hash CSP blok script #${i + 1} tidak ada`);
+  }
+  // blok vendor harus byte-identik dengan upstream (finktheartist/sakuga-vfx 58e1fae697fde98957d4bdad21e9ae8184bed7bf); tidak bergantung urutan.
+  // Isi blok = "\n" pemformatan setelah <script> + byte file upstream, jadi tepat satu "\n" pembuka dibuang sebelum di-hash.
+  const hexes = scripts.map((s) => crypto.createHash('sha256').update(s.replace(/^\n/, ''), 'utf8').digest('hex'));
+  const VENDOR = {
+    'tooltip.js': '77e1819e6d938e95d9d2b544cd7e4485afa34a29a186cef07c48f2cbf619dd99',
+    'button.js': 'a44b5b453915ab99dc8f325f51cc11c1d1847fef1f207b6c11f14dbbab3d0fc8',
+  };
+  for (const [name, hex] of Object.entries(VENDOR)) assert.ok(hexes.includes(hex), `blok vendor ${name} tidak byte-identik dengan upstream`);
+  // buang isi SEMUA blok script (tag dipertahankan) sebelum mencari handler inline
+  const htmlNoScripts = html.replace(inlineScript, '$1$3');
+  assert.ok(!/\son[a-z]+\s*=\s*["']/i.test(htmlNoScripts), 'ada handler inline di HTML');
   assert.ok(!/<(script|link|img)[^>]+(src|href)=["']https?:/i.test(html), 'ada sumber eksternal');
   assert.ok(!/api\.github\.com/.test(html), 'halaman tidak boleh memanggil GitHub langsung (S-02)');
 });
