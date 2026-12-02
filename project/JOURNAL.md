@@ -2,6 +2,14 @@
 
 Ringkasan per sesi, bukan transkrip. Entri terbaru di atas. Hanya fakta, keputusan, dan sisa pekerjaan.
 
+## 2026-12-02 · Muse · koordinator Task #22 (tes CSP 3 skrip)
+
+- Tes CSP yang usang diperbaiki: "satu skrip inline" → "tiga skrip inline" (PR #20 menambah tooltip.js + button.js Sakuga); hash CSP dicek untuk ketiga blok; cek vendor byte-identik ditambahkan (tooltip 77e1819e…, button a44b5b45…); npm test 31/31 (sebelumnya 30/1).
+- Uji mutasi author (7 mutasi) dan reviewer (hapus/ganti blok vendor, ubah 1 byte, handler inline, sumber eksternal, hapus hash CSP) semuanya tertangkap; REVIEW: PASS tanpa blocking.
+- PR #23 di-merge Owner 2 Des 2026; Issue #22 ditutup bot.
+- Author chat d7ef1783-6528-41fe-bef7-785578587386, reviewer chat d9b11a42-f12c-4715-8b1a-a29e20ebf840.
+- Catatan: file asli 181 baris (angka "352 baris" di penugasan adalah hitungan tampilan terlipat ganda); temuan non-blocking reviewer: handler tanpa petik, iframe/src "//…" (dimitigasi CSP default-src 'none'), cek vendor bergantung LF (diinginkan).
+
 ## 2026-12-02 · Muse · koordinator Task #19 (efek Sakuga KJT)
 
 - Efek Sakuga di halaman Korporat Jaya Terus selesai: tooltip.js + button.js (MIT, commit 58e1fae) di-inline; tooltip pada avatar kursi + tombol bantuan "?"; efek klik penuh pada tombol utama, tenang pada tombol lain; REVIEW: PASS tanpa blocking.

@@ -11,7 +11,8 @@ Diperbarui: 2026-12-02 · oleh: Muse (koordinator)
 - **Tahap 1 mode live baca-saja di-merge 1 Des 2026 (PR #14)**: `seats.json` + server baca-saja Node.js (10 endpoint GET, token server-side) + parser AGENTS.md/DECISIONS.md + mode live di halaman KJT; `npm test` 31 tes, 31 lolos; REVIEW: PASS putaran 2
 - **Task #16 (perbaikan UI KJT) di-merge 1 Des 2026 (PR #17)**: logo "KJT", pill "Sakuga" dihapus dari header, efek animasi ala Sakuga (CSS-only, tanpa dependensi baru); REVIEW: PASS tanpa blocking; Issue #16 ditutup bot
 - **Task #19 (efek Sakuga KJT) di-merge 2 Des 2026 (PR #20)**: tooltip.js + button.js Sakuga VFX (MIT, commit 58e1fae) di-inline ke halaman KJT; tooltip pada avatar kursi + tombol bantuan "?"; efek klik penuh pada tombol utama, tenang pada tombol lain; REVIEW: PASS tanpa blocking; Issue #19 ditutup bot
-- PR aktif: tidak ada · Issue terbuka: tidak ada (Issue #19 ditutup bot setelah merge PR #20)
+- **Task #22 (tes CSP 3 skrip) di-merge 2 Des 2026 (PR #23)**: tes CSP diperbarui dari satu ke tiga skrip inline (2 vendor Sakuga byte-identik upstream + 1 aplikasi), hash CSP diverifikasi per blok; `npm test` 31/31; REVIEW: PASS tanpa blocking; Issue #22 ditutup bot
+- PR aktif: tidak ada · Issue terbuka: tidak ada (Issue #22 ditutup bot setelah merge PR #23)
 
 ## Berikutnya
 
