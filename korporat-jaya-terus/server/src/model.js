@@ -8,6 +8,9 @@ const STATUS_ORDER = ['status:need-human', 'status:rework', 'status:working', 's
 const TAKEN_STATUSES = ['status:working', 'status:review', 'status:rework', 'status:need-human', 'status:done'];
 const TIMELINE_EVENTS = new Set(['closed', 'reopened', 'merged', 'labeled', 'unlabeled']);
 const MAX_TEXT = 500;
+const ANOMALY_SEVERITY = { 'A-1': 'alarm', 'A-2': 'alarm', 'A-3': 'alarm', 'A-5': 'alarm', 'A-6': 'alarm', 'A-7': 'info' };
+const GATE_LABEL = /^gate(?::\d+)?$/i; // label penetapan gate: gate, gate:<n>
+const GATE_ANY = /^gate(?::.*)?$/i; // A-6: gate atau gate:* apa pun
 
 const login = (u) => (u && typeof u.login === 'string' ? u.login : null);
 const ieq = (a, b) => a != null && b != null && a.toLowerCase() === b.toLowerCase();
@@ -192,8 +195,9 @@ function buildSnapshot(raw, cfg, nowMs) {
   const allIssues = (raw.issues || []).filter((i) => !i.pull_request);
   const deployIssues = allIssues.filter(isDeployProposal);
   const anomalies = [];
-  const pushAnomaly = (rule, number, text) => {
-    if (!anomalies.some((a) => a.rule === rule && a.number === number)) anomalies.push({ rule, number, text });
+  // severity: 'alarm' (banner merah) untuk A-1/A-2/A-3/A-5/A-6, 'info' untuk A-7 (§6.1, D-14).
+  const pushAnomaly = (rule, number, text, extra = {}) => {
+    if (!anomalies.some((a) => a.rule === rule && a.number === number)) anomalies.push({ rule, number, text, severity: ANOMALY_SEVERITY[rule] || 'alarm', ...extra });
   };
 
   // A-1: `mulai` dipasang selain Owner
@@ -279,10 +283,63 @@ function buildSnapshot(raw, cfg, nowMs) {
     };
   });
   const taskByNumber = new Map(tasks.map((t) => [t.number, t]));
-  for (const a of anomalies) {
-    const t = taskByNumber.get(a.number);
-    if (t) (t.anomalies = t.anomalies || []).push(a.rule);
+
+  // ---- Audit gate (D-14 / K-11 opsi d): A-5, A-6, A-7
+  // Penanda Owner: label gate/gate:<n> yang SEKARANG ada di Issue Task dan event `labeled` terakhirnya oleh Owner.
+  const gateMarks = new Map();
+  for (const t of tasks) {
+    const current = t.labels.map((l) => l.toLowerCase()).filter((l) => GATE_LABEL.test(l));
+    if (!current.length) continue;
+    const evs = sortAsc(events.filter((e) => e.number === t.number));
+    const marked = [];
+    const unknown = [];
+    for (const l of current) {
+      const last = evs.filter((e) => e.event === 'labeled' && e.label && String(e.label.name).toLowerCase() === l).pop();
+      if (!last) unknown.push(l);
+      else if (ieq(login(last.actor), cfg.ownerLogin)) marked.push(l);
+    }
+    if (unknown.length) warnings.push(`Audit gate: riwayat label ${unknown.join(', ')} di Issue #${t.number} tidak terbaca; penanda Owner tidak bisa dipastikan`);
+    gateMarks.set(t.number, marked);
   }
+
+  // A-5: Task ditandai Owner, tetapi PR terkait (Task: #<n>) tidak punya gate/gate:<n> yang sama → penurunan.
+  // PR yang ditutup tanpa merge tidak dihitung (tidak bisa di-merge tanpa dibuka ulang; bila dibuka ulang, diaudit lagi).
+  for (const t of tasks) {
+    const marked = gateMarks.get(t.number) || [];
+    if (!marked.length) continue;
+    const need = [...new Set(['gate', ...marked])];
+    const missing = [];
+    for (const p of pulls) {
+      if (!p.taskRefs.includes(t.number) || (p.state === 'closed' && !p.merged)) continue;
+      const pl = new Set(p.labels.map((l) => l.toLowerCase()));
+      const lack = need.filter((l) => !pl.has(l));
+      if (lack.length) missing.push(`PR #${p.number} tanpa ${lack.join(', ')}`);
+    }
+    if (missing.length) pushAnomaly('A-5', t.number, `Task ditandai Owner ${marked.join(', ')}, tetapi ${missing.join('; ')} (penurunan klasifikasi)`);
+  }
+
+  // A-6: event `unlabeled` gate/gate:* (Issue atau PR) oleh pelaku selain Owner.
+  for (const e of events) {
+    if (e.event === 'unlabeled' && e.label && GATE_ANY.test(String(e.label.name)) && !ieq(login(e.actor), cfg.ownerLogin) && e.number != null) {
+      const kind = e.isPr || prByNumber.has(e.number) ? 'PR' : 'Issue';
+      pushAnomaly('A-6', e.number, `label ${e.label.name} dicabut dari ${kind} #${e.number} oleh ${login(e.actor) || 'tidak diketahui'}, bukan Owner`, { kind: kind === 'PR' ? 'pr' : 'issue' });
+    }
+  }
+
+  // A-7 (info): PR berlabel gate yang Task-nya tidak ditandai gate oleh Owner (Muse menaikkan klasifikasi, atau penandaan Owner terlewat).
+  for (const p of pulls) {
+    const gl = p.labels.map((l) => l.toLowerCase()).filter((l) => GATE_LABEL.test(l));
+    if (!gl.length) continue;
+    if (p.taskRefs.some((n) => (gateMarks.get(n) || []).length > 0)) continue;
+    const refs = p.taskRefs.length ? `Task ${p.taskRefs.map((n) => '#' + n).join(', ')} tidak ditandai gate oleh Owner` : 'PR tanpa baris Task: #<n>';
+    pushAnomaly('A-7', p.number, `PR #${p.number} berlabel ${gl.join(', ')}; ${refs}`, { task: p.taskRefs[0] != null ? p.taskRefs[0] : null, kind: 'pr' });
+  }
+
+  for (const a of anomalies) {
+    const t = taskByNumber.get(a.number) || (a.task != null ? taskByNumber.get(a.task) : null);
+    if (t && !(t.anomalies || []).includes(a.rule)) (t.anomalies = t.anomalies || []).push(a.rule);
+  }
+  for (const t of tasks) if (t.anomalies) t.anomalies.sort();
   const openTasks = tasks.filter((t) => t.state === 'open');
 
   // ---- atribusi §2.5
