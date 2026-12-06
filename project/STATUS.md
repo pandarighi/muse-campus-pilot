@@ -1,6 +1,6 @@
 # STATUS
 
-Diperbarui: 2026-12-02 · oleh: Muse (koordinator)
+Diperbarui: 2026-12-06 · oleh: Muse (koordinator)
 
 ## Posisi
 
@@ -13,15 +13,17 @@ Diperbarui: 2026-12-02 · oleh: Muse (koordinator)
 - **Task #19 (efek Sakuga KJT) di-merge 2 Des 2026 (PR #20)**: tooltip.js + button.js Sakuga VFX (MIT, commit 58e1fae) di-inline ke halaman KJT; tooltip pada avatar kursi + tombol bantuan "?"; efek klik penuh pada tombol utama, tenang pada tombol lain; REVIEW: PASS tanpa blocking; Issue #19 ditutup bot
 - **Task #22 (tes CSP 3 skrip) di-merge 2 Des 2026 (PR #23)**: tes CSP diperbarui dari satu ke tiga skrip inline (2 vendor Sakuga byte-identik upstream + 1 aplikasi), hash CSP diverifikasi per blok; `npm test` 31/31; REVIEW: PASS tanpa blocking; Issue #22 ditutup bot
 - **Task #27 (tes parser DECISIONS.md 15 baris) di-merge 2 Des 2026 (PR #28)**: tes parser diperbarui dari 12 ke 15 baris keputusan (D-14/D-15/D-16), D-13 ditegaskan tidak ada (dicadangkan untuk G2-1–G2-6), D-15 dicek memuat "Digantikan oleh D-16"; `npm test` 31/31 (sebelumnya 30/1); REVIEW: PASS tanpa blocking; Issue #27 ditutup bot
-- PR aktif: tidak ada · Issue terbuka: tidak ada (Issue #27 ditutup bot setelah merge PR #28)
+- **Tahap 2a (audit baca-saja A-1 s.d. A-7, Task #30) di-merge 6 Des 2026 (PR #31)**: 17 label proyek dibuat (task, status:*, usulan, sumber:kjt, mulai, gate, gate:1–5, blokir:limit); server menghitung A-1/A-2/A-3/A-5/A-6/A-7 tiap siklus polling dengan token baca saja; banner anomali di halaman KJT; A-4 terbukti READABLE (Issue #22, HTTP 200, viewer pandarighi-bot, totalCount 2, exit 0); audit ulang pasca-label 0 anomali; `npm test` 51/51 (31 lama + 20 baru); REVIEW: PASS (Commit: 44b6853) setelah UNCERTAIN + REWORK: PASS; Issue #30 ditutup bot
+- PR aktif: tidak ada · Issue terbuka: tidak ada (Issue #30 ditutup bot setelah merge PR #31)
 
 ## Berikutnya
 
-1. Owner: buat token fine-grained akun bot (D-11/K-07) dan jalankan server di laptop — run pertama (lihat TESTS.md §8: Node 22+, ceklis S-04, S-05 di jaringan nyata, nama environment preview Vercel, PowerShell 7)
-2. Tahap 2 (endpoint tulis) — diblokir K-11 (siapa yang memasang label `gate`, desain §4.4); Tahap 3 (direct-chat bridge) butuh desain terpisah; masing-masing Issue terpisah dibuat Owner
-3. Follow-up Task #3 (belum di-Issue-kan): selaraskan PRD F-04 dengan SPEC G2-2; catat G2-1–G2-6 di DECISIONS.md dari D-13; perbarui judul DESIGN-LINK.md "(DITAHAN)"; bawa catatan teknis Gate 3; catat aturan "putusan review wajib diposting sebagai komentar PR" di AGENTS.md atau DECISIONS.md
+1. Tahap 2b-e (mode e: tautan pra-isi Issue, tanpa token tulis) — gerbang run pertama Tahap 1 sudah terpenuhi (server live 1 Des 2026 + cek S-05 lengkap 2–3 Des 2026); Issue terpisah dibuat Owner
+2. Tahap 2b-d2 (GitHub App) — Owner menyiapkan App (nama TBD, instal hanya di repo ini, PEM di OS secret store); Issue terpisah dibuat Owner
+3. Token baca D-11 berlaku s.d. 31 Des 2026 — perpanjang/ganti sebelum tanggal itu
+4. Follow-up Task #3 (belum di-Issue-kan): selaraskan PRD F-04 dengan SPEC G2-2; catat G2-1–G2-6 di DECISIONS.md dari D-13; perbarui judul DESIGN-LINK.md "(DITAHAN)"; bawa catatan teknis Gate 3; catat aturan "putusan review wajib diposting sebagai komentar PR" di AGENTS.md atau DECISIONS.md
 
 ## Terblokir
 
-- Tahap 2 menunggu K-11
-- Run pertama server menunggu Owner membuat token bot (D-11) dan menjalankan server di laptop
+- Tahap 2b-e menunggu Issue Owner; Tahap 2b-d2 menunggu GitHub App disiapkan Owner
+- Run pertama server sudah selesai (live 1 Des 2026, S-05 lengkap 2–3 Des 2026)
