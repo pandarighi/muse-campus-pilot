@@ -36,14 +36,22 @@ function sendText(req, res, status, text) {
   res.end(req.method === 'HEAD' ? undefined : body);
 }
 
+// Browser menormalisasi akhir baris (CRLF dan CR tunggal → LF) saat memproses HTML, sebelum meng-hash isi skrip inline
+// (HTML Living Standard, "preprocessing the input stream"). Server harus meng-hash isi yang sama, supaya file CRLF
+// (checkout Windows) tetap menghasilkan hash yang cocok (Task #33). Hanya akhir baris; isi lain tidak disentuh.
+function normalizeNewlines(s) {
+  return s.replace(/\r\n?/g, '\n');
+}
+
 // CSP untuk index.html: skrip inline diizinkan lewat hash SHA-256 yang dihitung dari file itu sendiri.
+// Byte yang disajikan (html) tidak diubah; normalisasi hanya dipakai untuk menghitung hash.
 function buildIndex(file) {
   const html = fs.readFileSync(file);
   const text = html.toString('utf8');
   const hashes = [];
   const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
   let m;
-  while ((m = re.exec(text))) hashes.push(`'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+  while ((m = re.exec(text))) hashes.push(`'sha256-${crypto.createHash('sha256').update(normalizeNewlines(m[1]), 'utf8').digest('base64')}'`);
   const csp = [
     "default-src 'none'",
     `script-src ${hashes.length ? hashes.join(' ') : "'none'"}`,

@@ -1,0 +1,3 @@
+# Task #33: index.html selalu LF di working tree (juga di Windows/core.autocrlf=true).
+# Hash CSP script-src dan tes vendor Task #22 bergantung pada LF.
+korporat-jaya-terus/index.html text eol=lf

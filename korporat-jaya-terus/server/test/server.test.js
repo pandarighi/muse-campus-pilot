@@ -193,3 +193,63 @@ test('index.html repo: tiga skrip inline, hash CSP cocok, tanpa handler inline (
   assert.ok(!/<(script|link|img)[^>]+(src|href)=["']https?:/i.test(html), 'ada sumber eksternal');
   assert.ok(!/api\.github\.com/.test(html), 'halaman tidak boleh memanggil GitHub langsung (S-02)');
 });
+
+// Task #33: checkout Windows (CRLF) tidak boleh mengubah hash CSP; browser menormalisasi akhir baris ke LF sebelum meng-hash skrip inline.
+function scriptSrcHashes(csp) {
+  const dir = csp.split('; ').find((d) => d.startsWith('script-src '));
+  return dir.slice('script-src '.length).split(' ');
+}
+
+test('Task #33: buildIndex index.html versi CRLF menghasilkan hash CSP ketiga blok skrip SAMA dengan versi LF', () => {
+  const { buildIndex } = require('../src/http');
+  const crypto = require('node:crypto');
+  const repoFile = path.join(__dirname, '..', '..', 'index.html');
+  const lf = fs.readFileSync(repoFile, 'utf8').replace(/\r\n/g, '\n');
+  const crlf = lf.replace(/\n/g, '\r\n');
+  assert.notEqual(crlf, lf);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kjt-crlf-'));
+  const lfFile = path.join(dir, 'index-lf.html');
+  const crlfFile = path.join(dir, 'index-crlf.html');
+  fs.writeFileSync(lfFile, lf);
+  fs.writeFileSync(crlfFile, crlf);
+  try {
+    const a = buildIndex(lfFile);
+    const b = buildIndex(crlfFile);
+    const ha = scriptSrcHashes(a.csp);
+    const hb = scriptSrcHashes(b.csp);
+    assert.equal(ha.length, 3);
+    assert.deepEqual(hb, ha, 'hash script-src versi CRLF berbeda dengan versi LF');
+    assert.equal(b.csp, a.csp, 'CSP utuh versi CRLF harus identik dengan versi LF');
+    // hash = hash yang dihitung browser: isi blok skrip dengan akhir baris LF
+    const inlineScript = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+    const expected = [...lf.matchAll(inlineScript)].map((m) => `'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+    assert.deepEqual(hb, expected);
+    // CSP tidak melemah
+    assert.ok(hb.every((h) => /^'sha256-[A-Za-z0-9+/]+=*'$/.test(h)), 'script-src hanya boleh berisi hash');
+    assert.ok(!/script-src[^;]*unsafe-inline/.test(b.csp), "script-src tidak boleh memuat 'unsafe-inline'");
+    // isi yang disajikan tidak diubah: byte persis seperti di disk
+    assert.ok(b.html.equals(fs.readFileSync(crlfFile)), 'buildIndex tidak boleh mengubah byte HTML yang disajikan');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Task #33: normalisasi hanya akhir baris — isi skrip lain tetap memengaruhi hash', () => {
+  const { buildIndex } = require('../src/http');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kjt-eol-'));
+  const hashOf = (body) => {
+    const f = path.join(dir, 'i.html');
+    fs.writeFileSync(f, `<!DOCTYPE html><script>${body}</script>`);
+    return scriptSrcHashes(buildIndex(f).csp)[0];
+  };
+  try {
+    const base = hashOf('a=1;\nb=2;\n');
+    assert.equal(hashOf('a=1;\r\nb=2;\r\n'), base, 'CRLF harus sama dengan LF');
+    assert.equal(hashOf('a=1;\rb=2;\r'), base, 'CR tunggal juga dinormalisasi browser (HTML input stream)');
+    assert.notEqual(hashOf('a=1; \nb=2;\n'), base, 'spasi tambahan tidak boleh dinormalisasi');
+    assert.notEqual(hashOf('a=1;\tb=2;\n'), base, 'tab tidak boleh dinormalisasi');
+    assert.notEqual(hashOf('a=1;\n\nb=2;\n'), base, 'baris kosong tambahan tidak boleh dihapus');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
