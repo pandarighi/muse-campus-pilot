@@ -2,6 +2,15 @@
 
 Ringkasan per sesi, bukan transkrip. Entri terbaru di atas. Hanya fakta, keputusan, dan sisa pekerjaan.
 
+## 2026-12-06 · Muse · koordinator Task #30 (Tahap 2a — audit baca-saja A-1 s.d. A-7)
+
+- Tahap 2a selesai: server menghitung A-1/A-2/A-3/A-5/A-6/A-7 tiap siklus polling dengan token baca saja (model.js: severity alarm/info + A-5/A-6/A-7; fetcher.js: cakupan event per item diperluas; banner anomali H-1/H-2 di index.html); 20 tes audit baru (audit.test.js, incl. T-1 cabut-lalu-pasang-ulang); skrip A-4 check-a4-graphql.js + A4-README.md (cek viewer{login}, exit 0/1/2/3); project/LABELS.md + TEST-EVIDENCE.md; `npm test` 51/51 (31 lama + 20 baru).
+- 17 label proyek dibuat bot 2 Des 2026 (task, status:*, usulan, sumber:kjt, mulai, gate, gate:1–5, blokir:limit); A-4 READABLE terbukti di laptop (Issue #22, HTTP 200, viewer pandarighi-bot, totalCount 2, exit 0); audit ulang pasca-label 0 anomali (`/api/snapshot` → `[]`); cek S-05 lengkap (funnel kosong, Host salah → 403, POST → 405, tailnet hanya perangkat Owner, dari luar tailnet tidak tersambung).
+- Review: UNCERTAIN ronde 1 (DoD 1, 4, 5 belum terpenuhi) → rework 1 (H-1, H-2, T-1, koreksi PR-BODY, temuan koordinator 1–8) → REWORK: PASS → review ulang final UNCERTAIN (satu temuan blocking: dua baris kedaluwarsa di badan PR soal A-4) → dua baris diganti bot dengan teks reviewer → REVIEW: PASS (Commit: 44b6853).
+- PR #31 di-merge Owner 6 Des 2026 (merge commit ca474d9); Issue #30 ditutup bot.
+- Author chat e9b28373-34a8-474c-a7d1-d89533346b99, reviewer chat 70ade2eb-9a3f-484a-87e4-7731f61d922a.
+- Catatan: F-1 TERKONFIRMASI (endpoint /issues/{n}/events urut terlama dulu; potongan 300 event membuang event terbaru; dampak nol untuk repo ini). Follow-up terbuka: M3/M8/M9/M11, F-1/F-2, A4-3/A4-4, A4-R2, T-2/T-3/T-4, H-3, N-2/A-8, teks desain §6.1 kedaluwarsa terhadap D-14. Token baca D-11 berlaku s.d. 31 Des 2026 — perpanjang/ganti sebelum tanggal itu. Chrome laptop sempat putus 3–5 Des 2026 (offline sejak 3 Des 17.51 UTC) sehingga review ulang final tertunda sampai 5 Des.
+
 ## 2026-12-02 · Muse · koordinator Task #27 (tes parser DECISIONS.md 15 baris)
 
 - Tes parser yang usang diperbaiki: "12 baris (D-11, D-12)" → "15 baris (D-14, D-15, D-16)" (PR #26 menambah D-14/D-15/D-16); D-13 ditegaskan tidak ada (dicadangkan untuk G2-1–G2-6); D-15 dicek memuat "Digantikan oleh D-16"; npm test 31/31 (sebelumnya 30/1).
