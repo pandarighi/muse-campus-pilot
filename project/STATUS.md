@@ -1,6 +1,6 @@
 # STATUS
 
-Diperbarui: 2026-12-06 · oleh: Muse (koordinator)
+Diperbarui: 2026-12-13 · oleh: Muse (koordinator)
 
 ## Posisi
 
@@ -14,7 +14,8 @@ Diperbarui: 2026-12-06 · oleh: Muse (koordinator)
 - **Task #22 (tes CSP 3 skrip) di-merge 2 Des 2026 (PR #23)**: tes CSP diperbarui dari satu ke tiga skrip inline (2 vendor Sakuga byte-identik upstream + 1 aplikasi), hash CSP diverifikasi per blok; `npm test` 31/31; REVIEW: PASS tanpa blocking; Issue #22 ditutup bot
 - **Task #27 (tes parser DECISIONS.md 15 baris) di-merge 2 Des 2026 (PR #28)**: tes parser diperbarui dari 12 ke 15 baris keputusan (D-14/D-15/D-16), D-13 ditegaskan tidak ada (dicadangkan untuk G2-1–G2-6), D-15 dicek memuat "Digantikan oleh D-16"; `npm test` 31/31 (sebelumnya 30/1); REVIEW: PASS tanpa blocking; Issue #27 ditutup bot
 - **Tahap 2a (audit baca-saja A-1 s.d. A-7, Task #30) di-merge 6 Des 2026 (PR #31)**: 17 label proyek dibuat (task, status:*, usulan, sumber:kjt, mulai, gate, gate:1–5, blokir:limit); server menghitung A-1/A-2/A-3/A-5/A-6/A-7 tiap siklus polling dengan token baca saja; banner anomali di halaman KJT; A-4 terbukti READABLE (Issue #22, HTTP 200, viewer pandarighi-bot, totalCount 2, exit 0); audit ulang pasca-label 0 anomali; `npm test` 51/51 (31 lama + 20 baru); REVIEW: PASS (Commit: 44b6853) setelah UNCERTAIN + REWORK: PASS; Issue #30 ditutup bot
-- PR aktif: tidak ada · Issue terbuka: tidak ada (Issue #30 ditutup bot setelah merge PR #31)
+- **Task #33 (perbaikan CRLF permanen) di-merge 13 Des 2026 (PR #34)**: `.gitattributes` `korporat-jaya-terus/index.html text eol=lf` + `buildIndex` menormalisasi akhir baris (`/\r\n?/g`, CR tunggal ikut) hanya untuk hash CSP; 2 tes baru, `npm test` 53/53; REVIEW: PASS tanpa blocking; verifikasi laptop Owner langkah 0–6 selesai (checkout ulang wajib hapus file dulu; mode live dari HP tanpa konversi manual); Issue #33 ditutup bot. Konversi CRLF→LF manual tidak diperlukan lagi
+- PR aktif: tidak ada · Issue terbuka: tidak ada (Issue #33 ditutup bot setelah verifikasi laptop)
 
 ## Berikutnya
 
