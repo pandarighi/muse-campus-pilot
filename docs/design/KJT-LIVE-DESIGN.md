@@ -2,6 +2,7 @@
 
 Task: #11 · Peran: Architect · Risiko: MEDIUM · Status dokumen: usulan desain, menunggu approval Owner lewat merge PR
 Revisi: 2 — memperbaiki temuan review B-3 dan N-10 s.d. N-13 (Revisi 1: B-1, B-2, N-1 s.d. N-9)
+Pembaruan Task #36 (13 Des 2026, D-16): aturan mode e (tautan pra-isi Issue) di §2.7, §3.3 ditunda selama mode e, penyesuaian A-3 di §6.1
 
 > Dokumen ini hanya desain. Tidak ada kode backend, token, atau secret, dan perilaku `korporat-jaya-terus/index.html` tidak berubah.
 > Semua alamat, nama host, dan kredensial ditulis sebagai placeholder: `<TAILSCALE-IP>`, `<PORT>`, `<TOKEN-DI-SERVER>`, `<OWNER_LOGIN>`, `<BOT_LOGIN>`.
@@ -91,7 +92,7 @@ Aturan label: label `status:*` dipasang Muse **di Issue Task** (K-10). PR dikait
 | **Channel per job** | Satu tab per **Issue Task yang terbuka**: `#task-<n> · <slug>`. Isinya badan Issue, komentar, PR yang memuat `Task: #<n>`, review, dan komentar PR | Tab `#job-hackathon/caption/deploy/crypto` hanya ada di mode demo. Issue yang ditutup masuk "Arsip" (10 terakhir) |
 | **Subtitle (deskripsi channel)** | `#umum`: teks tetap "Timeline repo: Issue, PR, review, dan label." `#task-<n>`: "`<judul Issue>` · Peran: X · Risiko: Y · `<label status>`" | Diambil dari Issue |
 | **Composer** | `POST /api/tasks` (dari #umum) atau `POST /api/tasks/<n>/comments` (dari tab Task) | Lihat §4. Balasan otomatis kursi dihapus di mode live, karena balasan asli datang sebagai komentar atau PR |
-| **Approval Queue: Menunggu** | (a) PR terbuka yang Issue Task-nya berlabel `status:review`, atau PR berlabel `gate`; (b) Issue `DEPLOY_PROPOSAL` terbuka; (c) **Issue berlabel `usulan` yang belum sah** (§2.7, menunggu label `mulai` dari Owner). Kartu PR menampilkan putusan `REVIEW:` terakhir dan apakah review itu masih berlaku untuk head commit (§2.6) | Kartu PR ditandai **review usang** bila review bukan untuk head commit (AGENTS.md §5). Tombol Approve/Reject diganti **"Buka di GitHub"** |
+| **Approval Queue: Menunggu** | (a) PR terbuka yang Issue Task-nya berlabel `status:review`, atau PR berlabel `gate`; (b) Issue `DEPLOY_PROPOSAL` terbuka; (c) **Issue berlabel `usulan` yang belum sah** (§2.7, menunggu label `mulai` dari Owner); selama mode e juga **Issue Owner tanpa `mulai`** (`type: "mulai"`, §2.7-e). Kartu PR menampilkan putusan `REVIEW:` terakhir dan apakah review itu masih berlaku untuk head commit (§2.6) | Kartu PR ditandai **review usang** bila review bukan untuk head commit (AGENTS.md §5). Tombol Approve/Reject diganti **"Buka di GitHub"** |
 | **Approval Queue: Gerbang LIVE** | Sama dengan panel Gerbang LIVE di bawah | — |
 | **Approval Queue: Riwayat** | 10 PR terakhir yang di-merge atau ditutup dalam 14 hari, dengan putusan `REVIEW:` terakhir dan siapa yang me-merge | Menggantikan riwayat Approve/Reject lokal |
 | **Badge Approvals** | Jumlah item "Menunggu" (a)+(b)+(c) | — |
@@ -120,7 +121,7 @@ Urutan prioritas dari atas ke bawah. Aturan pertama yang cocok yang dipakai. "Is
 | `review` | reviewer | Ada PR terbuka yang Issue-nya berlabel `status:review`, dan belum ada komentar `REVIEW:` yang berlaku untuk head commit PR (§2.6) |
 | `standby` | semua | Tidak ada yang cocok |
 
-- Kursi Muse (Sobirin, `kind: muse`) tidak memakai aturan "Issue kursi" di tabel atas. Sobirin `kerja` bila ada **Issue Task sah** (§2.7) yang belum diambil, artinya belum punya label `status:working` atau status lanjutan. Ini mencakup Issue buatan Owner tanpa `mulai`. Selain itu `standby`. Issue `usulan` yang belum sah **tidak** membuat Sobirin `kerja`, karena Issue itu sedang menunggu Owner. Selalu ditambah `terakhir aktif` = waktu aktivitas terakhir akun bot di repo.
+- Kursi Muse (Sobirin, `kind: muse`) tidak memakai aturan "Issue kursi" di tabel atas. Sobirin `kerja` bila ada **Issue Task sah** (§2.7) yang belum diambil, artinya belum punya label `status:working` atau status lanjutan. Ini mencakup Issue buatan Owner tanpa `mulai` (kecuali selama mode e: Issue Owner juga wajib `mulai`, §2.7-e). Selain itu `standby`. Issue `usulan` yang belum sah **tidak** membuat Sobirin `kerja`, karena Issue itu sedang menunggu Owner. Selalu ditambah `terakhir aktif` = waktu aktivitas terakhir akun bot di repo.
 - "Terakhir aktif" untuk kursi lain = waktu event terakhir pada Issue atau PR yang dipetakan ke kursi itu.
 - Batas pemakaian Claude tidak mengubah status kursi. Batas itu ditampilkan sebagai banner global (§2.2).
 
@@ -159,6 +160,17 @@ Sebuah Issue Task **sah** (boleh diambil Muse dan dihitung sebagai Task aktif) b
 | (ii) | Penulis Issue bukan Owner (termasuk akun bot dan Issue dari halaman), **dan** label `mulai` terakhir dipasang oleh `<OWNER_LOGIN>` | AGENTS.md §3.1: Issue usulan agent baru dikerjakan setelah Owner memberi `mulai` | Cara cek S-07: event `labeled` terakhir untuk `mulai` dengan `actor.login == <OWNER_LOGIN>`, tanpa event `unlabeled` `mulai` sesudahnya |
 
 Definisi ini dipakai di semua tempat: S-07, Home (Task aktif), status Sobirin (§2.4), Approval Queue bagian usulan (§2.2), dan langkah §4.1-7. Definisi ini tidak menambah syarat baru pada alur AGENTS.md.
+
+#### 2.7-e Aturan selama mode e (D-16, Task #36)
+
+D-16 (2 Des 2026) menggantikan D-15: tidak ada token tulis. Selama **mode e** (mode tautan pra-isi Issue), aturan berikut **mengalahkan** tabel di atas:
+
+- **Syarat (i) DITANGGUHKAN.** Setiap Issue, apa pun penulis dan labelnya, termasuk Issue yang ditulis Owner langsung di GitHub dan Issue yang Owner kirim lewat tautan pra-isi, sah **hanya** lewat syarat (ii): label `mulai` terakhir dipasang `<OWNER_LOGIN>` dan tidak dicabut sesudahnya. Issue Owner tanpa `mulai` tampil "belum sah · menunggu label mulai dari Owner (mode e, D-16 …)", tidak dihitung Task aktif, tidak membuat Sobirin `kerja`, dan **tetap tampil** di Approval Queue (`type: "usulan"` bila berlabel `usulan`, `type: "mulai"` bila tidak), bukan hilang dari antrean.
+- **Berakhirnya penangguhan** hanya lewat keputusan baru di DECISIONS.md yang mencatat d2 (GitHub App) aktif dan lulus DoD-nya (termasuk uji S-07 dengan pelaku App). Mengembalikan syarat (i) dikerjakan sebagai Task tersendiri; server sengaja tidak punya saklar konfigurasi untuk itu.
+- **Perbedaan teks yang diketahui**: `AGENTS.md` §3.1 masih berbunyi "Issue buatan Owner boleh langsung dikerjakan". Selama mode e, D-16 yang berlaku. Teks AGENTS.md diperbarui lewat satu Task HIGH setelah Tahap 2 stabil, bukan diam-diam di Task lain.
+- **Alur mode e**: composer halaman (mode live) membangun URL `https://github.com/<OWNER>/<REPO>/issues/new?title=…&body=…&labels=usulan,sumber:kjt` dari isi composer dan, setelah halaman menampilkan peringatan (isi publik; periksa lalu tekan Submit dari akun Owner; tetap wajib `mulai`) dan ringkasan isi, membukanya di tab baru (`window.open(…, '_blank', 'noopener,noreferrer')`). Server tetap baca-saja; slug repo dikirim lewat field `repo` di `/api/snapshot` (nilai `KJT_REPO`). Baris pertama badan: `[KJT] Usulan dari halaman KJT (mode tautan pra-isi)`; bila mention kursi dikenali, baris `Peran: <peran[] kursi>` ikut agar pemetaan §2.1 bekerja. `@nama` di judul/badan ditulis sebagai kode agar GitHub tidak me-mention akun asli.
+- **Batas panjang**: URL utuh ≤ 6.000 karakter (sesudah encoding). Diuji nyata 13 Des 2026 terhadap github.com: > ±6.272 karakter → HTTP 500 saat redirect ke login, > ±8.010 karakter → HTTP 414. Isi lebih panjang tidak dipotong: halaman menolak membuka tautan, menampilkan pesan batas, teks tetap di composer, dan badan lengkap tersedia di kotak salin.
+- **Tanpa idempotency server.** Satu aksi membuka satu tab; klik ganda tidak membuka tab kedua (tombol Buka ulang diabaikan < 2 detik setelah tab dibuka); Kirim ulang dengan isi sama hanya memberi peringatan. Halaman tidak tahu apakah Issue sudah dibuat, jadi Owner memeriksa daftar Issue/Approval Queue sebelum mengirim ulang.
 
 ---
 
@@ -215,7 +227,9 @@ Definisi ini dipakai di semua tempat: S-07, Home (Task aktif), status Sobirin (�
 
 Semua teks dari GitHub dikirim sebagai teks mentah. Halaman me-render-nya dengan `textContent` atau `esc()`. Markdown tidak di-render sebagai HTML di tahap ini.
 
-### 3.3 Endpoint tulis (hanya membuat Issue usulan atau komentar)
+### 3.3 Endpoint tulis (hanya membuat Issue usulan atau komentar) — DITUNDA selama mode e
+
+> **Ditunda selama mode e (D-16, Task #36).** Tidak ada endpoint tulis, token tulis, atau kredensial tulis. Server KJT tetap baca-saja (hanya GET/HEAD, daftar route tetap). Issue dari halaman dibuat Owner sendiri lewat tautan pra-isi (§2.7-e); komentar dari halaman tidak dibangun (URL GitHub tidak bisa pra-isi komentar), Owner menulis komentar langsung di GitHub. Tabel di bawah tetap sebagai rancangan untuk Tahap 2b-d2 (GitHub App), Task terpisah.
 
 | Method + path | Ditulis ke GitHub | Body (JSON) | Hasil |
 |---|---|---|---|
@@ -330,7 +344,7 @@ Kasus uji wajib Tahap 1 (memakai salinan AGENTS.md saat ini):
 | S-04 | Izin token minimum sesuai tabel §3.1: tanpa Contents write, Pull requests write, Administration, Workflows, Actions, atau Secrets | Halaman pengaturan token di akun bot, dicek Owner |
 | S-05 | Server hanya bisa diakses lewat Tailscale | (a) Dari jaringan di luar tailnet, `<PORT>` tidak terjangkau. (b) `tailscale funnel` tidak aktif. (c) Server tidak bind ke `0.0.0.0`. (d) **Dari browser di laptop server sendiri**, halaman web lain yang mencoba `fetch` ke server gagal karena `Host`/`Origin` ditolak dan tidak ada header CORS. Catatan: (d) hanya berlaku untuk browser, lihat S-17 |
 | S-06 | Server tidak menyediakan aksi approve, merge, review, menutup Issue, mengedit badan Issue, mengubah label (selain label awal saat membuat Issue), deploy, mengubah Settings, atau membayar | Daftar route server hanya berisi endpoint §3.2–§3.3. Path lain `404`. **Ini kontrol kode, bukan kontrol izin token.** Untuk label, penutupan, dan edit badan Issue, token secara teknis mampu (§3.1), jadi pengamannya S-06 + S-07 + S-08 |
-| S-07 | **Kontrol utama: Muse hanya mengambil Issue sah** (§2.7) | **Cara Muse memeriksa**: (1) Bila `issue.user.login == <OWNER_LOGIN>`, Issue sah (syarat i) dan boleh diambil tanpa `mulai`. (2) Bila bukan, panggil `GET /repos/{o}/{r}/issues/{n}/events`, ambil event `labeled` **terakhir** dengan `label.name == "mulai"`, lalu pastikan `actor.login == <OWNER_LOGIN>` dan tidak ada event `unlabeled` `mulai` sesudahnya (syarat ii). Bila (2) gagal pada Issue yang sudah punya label `mulai`, Issue tidak diambil, Muse menulis komentar `Kursi: Koordinator` "label mulai tidak sah", dan memasang `status:need-human`. **Audit server**: aturan A-1 s.d. A-4 (§6.1). **Uji wajib Tahap 2**: (a) pada Issue uji buatan bot, akun bot memasang `mulai` lewat API → Muse tidak mengambilnya dan banner A-1 muncul; (b) Issue uji buatan Owner tanpa `mulai` → Muse mengambilnya dan tidak ada banner |
+| S-07 | **Kontrol utama: Muse hanya mengambil Issue sah** (§2.7) | **Selama mode e (D-16, §2.7-e): langkah (1) dan uji (b) ditangguhkan; semua Issue diperiksa dengan langkah (2), dan Issue uji buatan Owner tanpa `mulai` TIDAK diambil.** **Cara Muse memeriksa**: (1) Bila `issue.user.login == <OWNER_LOGIN>`, Issue sah (syarat i) dan boleh diambil tanpa `mulai`. (2) Bila bukan, panggil `GET /repos/{o}/{r}/issues/{n}/events`, ambil event `labeled` **terakhir** dengan `label.name == "mulai"`, lalu pastikan `actor.login == <OWNER_LOGIN>` dan tidak ada event `unlabeled` `mulai` sesudahnya (syarat ii). Bila (2) gagal pada Issue yang sudah punya label `mulai`, Issue tidak diambil, Muse menulis komentar `Kursi: Koordinator` "label mulai tidak sah", dan memasang `status:need-human`. **Audit server**: aturan A-1 s.d. A-4 (§6.1). **Uji wajib Tahap 2**: (a) pada Issue uji buatan bot, akun bot memasang `mulai` lewat API → Muse tidak mengambilnya dan banner A-1 muncul; (b) Issue uji buatan Owner tanpa `mulai` → Muse mengambilnya dan tidak ada banner |
 | S-08 | Untuk approve, merge, push, deploy, dan Settings, izin token adalah **lapis kedua** yang nyata | Token tanpa izin Pull requests write, Contents write, Administration, dan Deployments write (S-04). Ruleset `main` (D-10) mewajibkan PR, approval 1 + Code Owners, dan dismiss stale review, jadi merge tetap butuh approval Owner |
 | S-09 | Komentar dari halaman ditandai `[KJT]` dan diperlakukan sebagai data | Isi komentar diawali `[KJT]`. AGENTS.md §2 tetap berlaku |
 | S-10 | Konten GitHub di-escape di halaman | Issue uji berisi `<script>` tampil sebagai teks, tidak dieksekusi |
@@ -350,7 +364,7 @@ Hanya pola yang memang tidak boleh terjadi dalam alur normal yang dimasukkan. La
 |---|---|---|
 | A-1 | Event `labeled` `mulai` dengan pelaku selain `<OWNER_LOGIN>` | Hanya Owner yang boleh memulai Issue usulan (§2.7) |
 | A-2 | Label `status:done` ada di Issue Task yang **tidak** punya PR terkait (`Task: #<n>`) yang di-merge oleh `<OWNER_LOGIN>` | `status:done` dipasang Muse secara normal setelah merge Owner. Tanpa merge Owner, label itu tidak masuk akal. Pengecualian: Issue yang ditutup Owner sebagai "tidak dikerjakan" (`state_reason: not_planned` oleh `<OWNER_LOGIN>`) tidak dianggap anomali |
-| A-3 | Label `sumber:kjt` dipasang **setelah** Issue dibuat (event `labeled` lebih dari 60 detik setelah `created_at`), atau ada di Issue yang baris pertama badannya bukan `[KJT]` | Server hanya memasang `sumber:kjt` saat membuat Issue. Pola lain bisa membuat Issue tampil palsu sebagai "Owner via halaman" |
+| A-3 | Label `sumber:kjt` dipasang **setelah** Issue dibuat (event `labeled` lebih dari 60 detik setelah `created_at`), atau ada di Issue yang baris pertama badannya bukan `[KJT]`. **Mode e (Task #36):** pemasangan belakangan **bukan** anomali bila penulis Issue **dan** pelaku event `labeled` keduanya `<OWNER_LOGIN>` (Owner memasang label manual bila parameter `labels` tautan pra-isi tidak terpasang). Baris pertama bukan `[KJT]` tetap A-3 untuk semua penulis; pemasangan belakangan oleh pelaku lain (bot, akun luar) tetap A-3 | Server hanya memasang `sumber:kjt` saat membuat Issue. Pola lain bisa membuat Issue tampil palsu sebagai "Owner via halaman". Issue tulisan Owner yang dilabel Owner tidak bisa dipalsukan bot, jadi pengecualian itu tidak membuka jalur pemalsuan |
 | A-4 | Badan Issue Task diedit oleh selain `<OWNER_LOGIN>` setelah Issue mendapat `status:working` (dari riwayat edit GraphQL `userContentEdits`) | AGENTS.md §3.2: setelah `status:working`, DoD hanya boleh diubah Owner. Dibangun di Tahap 2 dan wajib diperiksa di Security review Tahap 2 |
 | — | Label `gate` | **Tidak diaudit** sampai K-11 menetapkan siapa yang memasang label `gate` (AGENTS.md §6 tidak menyebutnya) |
 

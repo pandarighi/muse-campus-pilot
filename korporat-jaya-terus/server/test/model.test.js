@@ -33,16 +33,22 @@ test('pencocokan peran ke peran[] kursi, tidak peka huruf besar/kecil; tak diken
   assert.equal(x.note, 'peran tidak dikenal: Tuti');
 });
 
-test('§2.7 Issue sah: (i) Owner tanpa mulai, (ii) mulai dari Owner; mulai dari bot tidak sah', async () => {
+// Task #36 (D-16, mode e): basis (i) DITANGGUHKAN. Tes lama mengunci #13/#27 (Owner tanpa mulai) sah basis 'i';
+// sekarang keduanya wajib belum sah dengan alasan terbaca manusia. Basis (ii) tidak berubah.
+test('§2.7 Issue sah mode e (D-16): Owner tanpa mulai TIDAK sah; hanya mulai dari Owner (ii); mulai dari bot tidak sah', async () => {
   const s = await snap();
-  assert.equal(task(s, 13).valid, true);
-  assert.equal(task(s, 13).validBasis, 'i');
-  assert.equal(task(s, 27).valid, true);
+  for (const n of [13, 27]) {
+    assert.equal(task(s, n).valid, false, `#${n}`);
+    assert.equal(task(s, n).validBasis, null, `#${n}`);
+    assert.match(task(s, n).validReason, /menunggu label mulai dari Owner.*D-16/, `#${n}`);
+  }
+  assert.ok(!s.tasks.some((t) => t.validBasis === 'i'), 'basis (i) tidak boleh muncul selama mode e');
   assert.equal(task(s, 22).valid, true);
   assert.equal(task(s, 22).validBasis, 'ii');
   assert.equal(task(s, 21).valid, false);
   assert.match(task(s, 21).validReason, /tidak sah/);
   assert.equal(task(s, 20).valid, false);
+  assert.equal(task(s, 20).validReason, 'menunggu label mulai dari Owner');
 });
 
 test('anomali A-1, A-2, A-3 muncul hanya di Issue yang tepat', async () => {
@@ -60,7 +66,8 @@ test('status kursi §2.4', async () => {
   assert.equal(seat(s, 'tuti').status, 'kerja'); // #13 status:working, peran Backend
   assert.equal(seat(s, 'romlah').status, 'kerja'); // #26
   assert.equal(seat(s, 'ujang').status, 'review'); // PR #30 review usang
-  assert.equal(seat(s, 'sobirin').status, 'kerja'); // #27 Issue Owner sah belum diambil
+  // Task #36 mode e: #27 (Owner tanpa mulai) belum sah → Sobirin tidak mengambilnya → standby (sebelumnya 'kerja').
+  assert.equal(seat(s, 'sobirin').status, 'standby');
   assert.equal(seat(s, 'sobirin').model, 'Muse (koordinator)');
   assert.equal(seat(s, 'aceng').status, 'standby'); // #21 tidak sah, tidak dihitung aktif
   assert.equal(seat(s, 'aceng').activeTasks, 0);
@@ -138,7 +145,9 @@ test('N-k: Issue akun luar ditandai, tidak dipetakan ke kursi, tidak memunculkan
   assert.equal(t.external, true);
   assert.equal(t.seatId, null);
   assert.equal(seat(s, 'tuti').proposedName, null);
-  assert.equal(seat(s, 'tuti').activeTasks, 2); // #13 dan #27 saja
+  // Task #36 mode e: #13 dan #27 (Owner tanpa mulai) belum sah → tidak dihitung aktif (sebelumnya 2). #29 akun luar juga tidak.
+  assert.equal(seat(s, 'tuti').activeTasks, 0);
+  assert.equal(task(s, 13).seatId, 'tuti'); // tetap dipetakan ke kursi (Issue Owner), hanya belum sah
   assert.equal(task(s, 13).external, false);
   const opened = s.timeline.find((x) => x.kind === 'issue_opened' && x.refNumber === 29);
   assert.equal(opened.attribution.as, 'external');
