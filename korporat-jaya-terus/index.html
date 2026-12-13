@@ -1564,6 +1564,10 @@ component(window.SakugaFX);
     // karena mention di dalamnya sudah tidak hidup. Deretan backtick tanpa pasangan di-escape (\`) agar tidak berpasangan
     // dengan backtick sisipan; \x disalin apa adanya. Bila pembungkus akan menempel ke backtick lain (deretan bisa menyatu)
     // atau diawali backslash (\` = backtick literal, pembungkus jadi bocor), disisipkan satu spasi.
+    // Rework 2 B-1: code span CommonMark tidak melintasi batas blok, jadi pasangan backtick hanya dicari dalam SATU baris.
+    // Code span multi-baris diperlakukan sebagai backtick tanpa pasangan (di-escape) dan mention di dalamnya ikut dibungkus:
+    // netralisasi berlebih aman, pasangan lintas baris/blok tidak pernah dipercaya.
+    // Rework 2 N-9: '_' sebelum @ dianggap batas (bukan huruf kata) agar _@nama_ / __@nama__ (emphasis) ikut dibungkus.
     var MENTION_RE = /@([A-Za-z0-9][A-Za-z0-9-]*)/g;
     function neutralizePlain(seg, prev, next) {
       // "Sebelum" dibaca dari hasil yang sudah dibangun (bukan teks asli): @a@b → `@a` lalu @b diawali backtick, ikut dibungkus.
@@ -1573,14 +1577,16 @@ component(window.SakugaFX);
         out += seg.slice(last, m.index);
         last = m.index + m[0].length;
         var before = out ? out.charAt(out.length - 1) : prev;
-        if (before && /[A-Za-z0-9_]/.test(before)) { out += m[0]; continue; } // a@b.com: bukan mention
+        if (before && /[A-Za-z0-9]/.test(before)) { out += m[0]; continue; } // a@b.com: bukan mention ('_' tetap dibungkus, N-9)
         var after = last < seg.length ? seg.charAt(last) : next;
         out += (before === '`' || before === '\\' ? ' ' : '') + '`@' + m[1] + '`' + (after === '`' || after === '@' ? ' ' : '');
       }
       return out + seg.slice(last);
     }
     function neutralize(t) {
-      t = String(t);
+      return String(t).split('\n').map(neutralizeLine).join('\n');
+    }
+    function neutralizeLine(t) {
       var out = '', plain = '', i = 0;
       function flush(next) { out += neutralizePlain(plain, out.charAt(out.length - 1), next); plain = ''; }
       while (i < t.length) {
