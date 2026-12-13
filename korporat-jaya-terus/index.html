@@ -51,8 +51,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .top .sub{font-size:13px;color:var(--muted);flex-basis:100%}
 .pill{font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--chip);border:1.5px solid var(--line);color:var(--accent-t);white-space:nowrap}
 /* Pill Live: titik + cincin berdenyut lembut; teks tidak bergerak agar tetap terbaca */
-body:has(#composer-input:disabled) #mode-pill{display:inline-flex;align-items:center;gap:6px;border-color:var(--violet);animation:livering 2.4s ease-in-out infinite}
-body:has(#composer-input:disabled) #mode-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pink);flex:0 0 auto;animation:livedot 2.4s ease-in-out infinite}
+body.is-live #mode-pill{display:inline-flex;align-items:center;gap:6px;border-color:var(--violet);animation:livering 2.4s ease-in-out infinite}
+body.is-live #mode-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pink);flex:0 0 auto;animation:livedot 2.4s ease-in-out infinite}
 .view{flex:1;min-height:0;display:flex;flex-direction:column}
 .scroll{flex:1;min-height:0;overflow-y:auto;padding:18px 22px}
 
@@ -95,6 +95,13 @@ body:has(#composer-input:disabled) #mode-pill::before{content:"";width:7px;heigh
 .msg.sys .mtext{color:var(--warn);font-weight:600}
 .composer{display:flex;gap:8px;padding:12px 22px;border-top:1.5px solid var(--line);background:var(--surface)}
 .composer .input{flex:1}
+/* Panel pratinjau tautan pra-isi Issue (mode e, Task #36) */
+.prefill{padding:12px 22px;border-top:1.5px solid var(--line);background:var(--surface);max-height:48vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.prefill h4{margin:0}
+.prefill dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:13px}
+.prefill dt{font-weight:700;color:var(--muted)}
+.prefill dd{margin:0;overflow-wrap:anywhere}
+.prefill textarea{width:100%;font:inherit;font-size:12.5px}
 
 /* Kartu (pola: judul + instruksi + konten + baris status) */
 .card{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-top:8px;box-shadow:var(--shadow)}
@@ -306,6 +313,7 @@ details.sec summary{cursor:pointer;font-weight:800}
     <section class="view" id="v-chat">
       <div class="tabs" id="tabs" role="tablist" aria-label="Channel"></div>
       <div class="scroll" id="msgs"></div>
+      <div class="prefill hidden" id="kjt-prefill" aria-live="polite"></div>
       <form class="composer" id="composer" autocomplete="off">
         <input class="input" id="composer-input" placeholder="Tulis tugas…" aria-label="Tulis pesan">
         <button class="btn primary" type="submit" id="composer-send">Kirim</button>
@@ -1497,11 +1505,11 @@ component(window.SakugaFX);
   // Data hanya dari server KJT (/api/*). Tidak ada data dummy di mode live.
   // Semua teks dari GitHub di-render lewat esc() atau textContent, tidak pernah sebagai HTML.
   var LIVE_POLL_MS = 60000;
-  var live = { available: false, snap: null, err: null, timer: null, retry: null, ch: 'umum', showLuar: false, detail: {} };
+  var live = { available: false, snap: null, err: null, timer: null, retry: null, ch: 'umum', showLuar: false, detail: {}, prefill: null };
   var BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   var ST_CLASS = { 'kerja': 's-kerja', 'menunggu review': 's-tunggu', 'review': 's-review', 'butuh Owner': 's-butuh', 'standby': 's-standby' };
   var KIND_TEXT = { issue_opened: 'membuka', pr_opened: 'membuka', comment: 'berkomentar di', review: 'menulis review di', closed: 'menutup', reopened: 'membuka ulang', merged: 'me-merge', labeled: 'mengubah label', unlabeled: 'mengubah label', issue_body: 'badan Issue', pr_review: 'review GitHub di' };
-  var TYPE_TAG = { pr: 'PR', gate: 'GATE', deploy: 'DEPLOY_PROPOSAL', usulan: 'USULAN' };
+  var TYPE_TAG = { pr: 'PR', gate: 'GATE', deploy: 'DEPLOY_PROPOSAL', usulan: 'USULAN', mulai: 'MENUNGGU MULAI' };
   var LIVE_TITLES = {
     home: ['Home', ''],
     chat: ['Chat', ''],
@@ -1538,6 +1546,127 @@ component(window.SakugaFX);
   function statusTag(lbl) { return lbl ? '<span class="tag">' + esc(lbl) + '</span>' : '<span class="tag">tanpa label status</span>'; }
   function validTag(t) { return t.valid ? '<span class="tag ok">sah</span>' : '<span class="tag warn">belum sah · ' + esc(t.validReason || '') + '</span>'; }
   function verdictTag(v) { return v ? '<span class="tag ' + (v === 'PASS' ? 'ok' : v === 'FAIL' ? 'bad' : 'warn') + '">REVIEW: ' + esc(v) + '</span>' : '<span class="tag">belum direview</span>'; }
+
+  // <kjt-prefill> Mode e (D-16, Task #36): pembangun URL pra-isi Issue GitHub. Fungsi murni tanpa DOM; test/prefill.test.js
+  // mengambil blok ini dari index.html dan menjalankannya di Node, jadi yang diuji adalah kode yang disajikan.
+  var KJT_PREFILL = (function () {
+    // Batas panjang URL utuh (karakter, sesudah encoding). Diuji nyata 13 Des 2026 terhadap github.com (tanpa login):
+    // URL > ±6.272 karakter → HTTP 500 (redirect ke login dengan return_to) dan > ±8.010 karakter → HTTP 414.
+    // 6.000 memberi ruang di bawah kedua batas, juga bila HP Owner belum login GitHub. Lihat bukti-tes-task36.txt.
+    var MAX_URL = 6000;
+    var HEADER = '[KJT] Usulan dari halaman KJT (mode tautan pra-isi)';
+    var LABELS = ['usulan', 'sumber:kjt'];
+    var TITLE_MAX = 80;
+    var REPO_RE = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
+    var PERAN_RE = /^[A-Za-z0-9 ._-]{1,40}$/;
+    // @nama ditulis sebagai kode (`@nama`) agar GitHub tidak me-mention akun GitHub asli yang kebetulan bernama sama.
+    function neutralize(t) { return String(t).replace(/(^|[^A-Za-z0-9_`])@([A-Za-z0-9][A-Za-z0-9-]*)/g, '$1`@$2`'); }
+    function clean(t) { return String(t == null ? '' : t).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim(); }
+    function titleOf(text) {
+      var line = text.split('\n').filter(function (l) { return l.trim() !== ''; })[0] || '';
+      line = neutralize(line.replace(/\s+/g, ' ').trim());
+      if (line.length <= TITLE_MAX) return line;
+      var cut = line.slice(0, TITLE_MAX - 1), sp = cut.lastIndexOf(' ');
+      return (sp >= 40 ? cut.slice(0, sp) : cut).replace(/[\s`]+$/, '') + '…';
+    }
+    function seatFor(text, seats) {
+      var m = /@([A-Za-z][A-Za-z0-9]*)/.exec(text);
+      if (!m) return { mention: null, seat: null };
+      var list = Array.isArray(seats) ? seats : [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] && typeof list[i].name === 'string' && list[i].name.toLowerCase() === m[1].toLowerCase()) return { mention: m[1], seat: list[i] };
+      }
+      return { mention: m[1], seat: null };
+    }
+    function build(raw, opts) {
+      opts = opts || {};
+      var text = clean(raw);
+      var r = { ok: false, reason: null, over: false, max: MAX_URL, labels: LABELS.slice(), title: '', body: '', peran: null, seatName: null, mention: null, url: null, urlLength: 0, excess: 0 };
+      if (!text) { r.reason = 'kosong'; return r; }
+      var who = seatFor(text, opts.seats);
+      r.mention = who.mention;
+      if (who.seat) {
+        var peran = (Array.isArray(who.seat.peran) ? who.seat.peran : []).filter(function (p) { return typeof p === 'string' && PERAN_RE.test(p); });
+        if (peran.length) { r.peran = peran.join(', '); r.seatName = who.seat.name; }
+      }
+      r.title = titleOf(text);
+      r.body = HEADER + '\n\n' + (r.peran ? 'Peran: ' + r.peran + '\n\n' : '') + neutralize(text);
+      if (typeof opts.repo !== 'string' || !REPO_RE.test(opts.repo)) { r.reason = 'repo'; return r; }
+      r.url = 'https://github.com/' + opts.repo + '/issues/new?title=' + encodeURIComponent(r.title) +
+        '&body=' + encodeURIComponent(r.body) + '&labels=' + encodeURIComponent(LABELS.join(','));
+      r.urlLength = r.url.length;
+      if (r.urlLength > MAX_URL) { r.over = true; r.excess = r.urlLength - MAX_URL; r.reason = 'panjang'; r.url = null; return r; }
+      r.ok = true;
+      return r;
+    }
+    function isPrefillUrl(u) { return typeof u === 'string' && u.length <= MAX_URL && /^https:\/\/github\.com\/[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}\/issues\/new\?title=/.test(u); }
+    return { build: build, isPrefillUrl: isPrefillUrl, MAX_URL: MAX_URL, HEADER: HEADER, LABELS: LABELS, TITLE_MAX: TITLE_MAX };
+  })();
+  // </kjt-prefill>
+
+  // Panel pratinjau: satu draf per Kirim. Tab GitHub hanya dibuka lewat tombol "Buka GitHub" setelah peringatan tampil.
+  // Tidak ada idempotency server di mode e: halaman hanya mencegah tab ganda dari aksi yang sama (DoD 5).
+  var REOPEN_GUARD_MS = 2000;
+  function prefillFromComposer() {
+    var s = live.snap;
+    var res = KJT_PREFILL.build($('composer-input').value, { repo: s && s.repo, seats: s && s.seats });
+    if (res.reason === 'kosong') { toast('Tulis isi tugas dulu.', 'warn'); return; }
+    var cur = live.prefill;
+    if (cur && cur.opened && res.ok && cur.res.url === res.url) {
+      toast('Isi yang sama sudah dibuka di GitHub pukul ' + hhmm(new Date(cur.openedAt).toISOString()) + '. Periksa daftar Issue dulu.', 'warn');
+    } else {
+      live.prefill = { res: res, ch: live.ch, opened: false, openedAt: 0, opens: 0 };
+    }
+    renderPrefill();
+  }
+  function openPrefill(reopen) {
+    var p = live.prefill;
+    if (!p || !p.res.ok || !KJT_PREFILL.isPrefillUrl(p.res.url)) return;
+    if (!reopen && p.opened) return;
+    if (reopen && (!p.opened || Date.now() - p.openedAt < REOPEN_GUARD_MS)) return;
+    p.opened = true; p.openedAt = Date.now(); p.opens++;
+    renderPrefill();
+    window.open(p.res.url, '_blank', 'noopener,noreferrer');
+  }
+  function renderPrefill() {
+    var el = $('kjt-prefill'), p = live.prefill;
+    if (!isLive() || !p) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    var r = p.res, s = live.snap, h = '';
+    h += '<h4><span class="tag">USULAN</span>Pratinjau Issue baru (tautan pra-isi GitHub)</h4>';
+    h += '<div class="banner warn">Isi ini akan PUBLIK di GitHub (repo publik). Halaman ini tidak mengirim apa pun: tab GitHub terbuka dengan isi terisi, periksa di sana lalu tekan Submit dari akun Owner. Issue baru tetap wajib label <b>mulai</b> dari Owner sebelum dikerjakan (D-16).</div>';
+    if (/^task-\d+$/.test(p.ch || '')) h += '<div class="instr">Ini membuat Issue BARU, bukan komentar di ' + esc('#' + p.ch) + '. Komentar ditulis langsung di GitHub.</div>';
+    h += '<dl><dt>Judul</dt><dd>' + esc(r.title) + '</dd>' +
+      '<dt>Label</dt><dd>' + esc(r.labels.join(', ')) + '</dd>' +
+      '<dt>Kursi</dt><dd>' + (r.peran ? esc(r.seatName) + ' · baris <code>Peran: ' + esc(r.peran) + '</code>'
+        : r.mention ? 'mention @' + esc(r.mention) + ' tidak dikenal · tanpa baris Peran (dipetakan ke Koordinator)'
+        : 'tanpa mention kursi · tanpa baris Peran (dipetakan ke Koordinator)') + '</dd>' +
+      '<dt>Panjang</dt><dd>URL ' + num(r.urlLength) + ' / batas ' + num(r.max) + ' karakter</dd></dl>';
+    if (r.reason === 'repo') {
+      h += '<div class="banner">Server tidak mengirim slug repo yang sah, jadi tautan tidak bisa dibuat. Teks tetap di kolom tulis.</div>';
+    } else if (r.over) {
+      h += '<div class="banner">Isi terlalu panjang untuk tautan pra-isi: URL ' + num(r.urlLength) + ' karakter, batas ' + num(r.max) + '. Tidak ada yang dibuka dan tidak ada yang dipotong. ' +
+        'Perpendek isi sekitar ' + num(Math.ceil(r.excess / 3)) + '–' + num(r.excess) + ' karakter (huruf non-ASCII dan tanda baca dihitung lebih panjang setelah encoding), ' +
+        'atau salin badan di bawah lalu buat Issue langsung di GitHub dari akun Owner (tetap wajib label mulai). Teks tetap di kolom tulis.</div>';
+    }
+    h += '<div class="actions">';
+    if (r.ok && !p.opened) {
+      h += '<button class="btn primary" type="button" data-act="kjt-open">Buka GitHub di tab baru</button>';
+    } else if (r.ok) {
+      h += '<button class="btn" type="button" data-act="kjt-reopen">Buka ulang (sengaja)</button>' +
+        '<button class="btn" type="button" data-act="kjt-done">Selesai, kosongkan</button>';
+      if (s && typeof s.repo === 'string') h += ghLink('https://github.com/' + s.repo + '/issues', 'Daftar Issue');
+    }
+    h += '<button class="btn" type="button" data-act="kjt-cancel">Tutup pratinjau</button></div>';
+    if (p.opened) {
+      h += '<div class="instr">Tab GitHub dibuka pukul ' + esc(hhmm(new Date(p.openedAt).toISOString())) + (p.opens > 1 ? ' (dibuka ' + num(p.opens) + ' kali)' : '') +
+        '. Sebelum mengirim ulang, periksa daftar Issue di GitHub atau Approval Queue: halaman ini tidak tahu apakah Issue sudah dibuat. ' +
+        'Bila label usulan/sumber:kjt tidak terpasang di GitHub, pasang manual dari akun Owner, lalu beri label mulai bila setuju.</div>';
+    }
+    h += r.over ? '<textarea class="input" id="kjt-prefill-copy" rows="6" readonly aria-label="Badan Issue untuk disalin">' + esc(r.body) + '</textarea>'
+      : '<pre class="log">' + esc(r.body) + '</pre>';
+    el.innerHTML = h;
+    el.classList.remove('hidden');
+  }
 
   function getJson(path, timeoutMs) {
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -1616,6 +1745,10 @@ component(window.SakugaFX);
       if (nr) loadTask(nr);
       renderAll('top');
     } else if (act === 'toggle-luar') { live.showLuar = !live.showLuar; renderAll('keep'); }
+    else if (act === 'kjt-open') openPrefill(false);
+    else if (act === 'kjt-reopen') openPrefill(true);
+    else if (act === 'kjt-cancel') { live.prefill = null; renderPrefill(); }
+    else if (act === 'kjt-done') { live.prefill = null; $('composer-input').value = ''; renderPrefill(); }
     // Aksi demo (approve, reject, gate, ganti nama, tambah agent) tidak berlaku di mode live.
   }
 
@@ -1633,9 +1766,12 @@ component(window.SakugaFX);
     $('rules').classList.toggle('hidden', on);
     $('memory-live').classList.toggle('hidden', !on);
     $('memory-intro').textContent = on ? 'Aturan yang berlaku adalah isi AGENTS.md dan DECISIONS.md di repo. Perubahan lewat PR yang di-merge Owner.' : 'Memori Inti dibaca semua kursi sebelum bekerja. Aturan baru dari Owner ditambahkan di bawah.';
-    $('composer-input').disabled = on;
-    $('composer-send').disabled = on;
-    if (on) $('composer-input').placeholder = 'Mode live Tahap 1 hanya baca. Beri tugas lewat Issue dari akun Owner di GitHub.';
+    document.body.classList.toggle('is-live', on);
+    // Mode e (D-16): composer aktif di live, tetapi hanya membangun tautan pra-isi Issue; server tetap baca-saja.
+    $('composer-input').disabled = false;
+    $('composer-send').disabled = false;
+    if (on) $('composer-input').placeholder = 'Tulis tugas untuk Issue baru (tautan pra-isi GitHub)' + (s && s.seats && s.seats.length ? ', mention @' + s.seats.slice(1, 4).map(function (x) { return x.name; }).join(', @') + ', …' : '…');
+    renderPrefill();
     var h = '';
     if (on) {
       if (live.err) h += '<div class="banner">' + esc(live.err) + '</div>';
@@ -1816,7 +1952,9 @@ component(window.SakugaFX);
     if (!s) { $('approvals-body').innerHTML = '<p class="meta">Memuat data dari server…</p>'; return; }
     var pend = '', hist = '';
     s.approvals.pending.forEach(function (p) {
-      var instr = p.type === 'usulan' ? 'Usulan dari bot. Periksa di GitHub lalu beri label mulai dari akun Owner bila setuju.'
+      var instr = p.type === 'usulan' ? (p.byOwner ? 'Usulan dari akun Owner (tautan pra-isi halaman KJT). Mode e (D-16): beri label mulai dari akun Owner bila siap dikerjakan.'
+          : 'Usulan dari bot. Periksa di GitHub lalu beri label mulai dari akun Owner bila setuju.')
+        : p.type === 'mulai' ? 'Issue Owner tanpa label mulai. Mode e (D-16): Issue Owner juga wajib label mulai dari akun Owner sebelum diambil koordinator.'
         : p.type === 'deploy' ? 'Periksa SHA, bukti test, security review, dan rencana rollback. Deploy ditekan Owner di Vercel.'
         : 'Periksa review, lalu approve dan merge dari akun Owner di GitHub.';
       pend += '<div class="card"><h4><span class="tag">' + esc(TYPE_TAG[p.type] || p.type) + '</span>#' + num(p.number) + ' ' + esc(p.title) + '</h4>' +
@@ -1825,7 +1963,7 @@ component(window.SakugaFX);
         '<div class="cstatus">' + (p.type === 'pr' || p.type === 'gate' ? verdictTag(p.verdict) +
           (p.stale ? '<span class="tag warn">' + (p.staleEstimated ? 'review usang (perkiraan)' : 'review usang') + '</span>' : '') +
           (p.headSha ? '<span class="meta">head <code>' + esc(p.headSha.slice(0, 7)) + '</code>' + (p.reviewedSha ? ' · direview <code>' + esc(p.reviewedSha.slice(0, 7)) + '</code>' : '') + '</span>' : '')
-          : p.type === 'usulan' ? '<span class="tag warn">' + esc(p.reason || 'belum sah') + '</span>' : '<span class="tag warn">menunggu Owner</span>') +
+          : p.type === 'usulan' || p.type === 'mulai' ? '<span class="tag warn">' + esc(p.reason || 'belum sah') + '</span>' : '<span class="tag warn">menunggu Owner</span>') +
         '</div></div>';
     });
     s.approvals.history.forEach(function (p) {
@@ -1903,7 +2041,10 @@ component(window.SakugaFX);
   });
 
   document.addEventListener('input', function (e) {
-    if (isLive()) return;
+    if (isLive()) {
+      if (e.target.id === 'composer-input' && live.prefill && !live.prefill.opened) { live.prefill = null; renderPrefill(); }
+      return;
+    }
     var el = e.target;
     if (el.classList && el.classList.contains('gate-input') && !gate.done) {
       gate.value = el.value;
@@ -1942,7 +2083,7 @@ component(window.SakugaFX);
 
   $('composer').addEventListener('submit', function (e) {
     e.preventDefault();
-    if (isLive()) { toast('Mode live Tahap 1 hanya baca. Buat Issue dari akun Owner di GitHub.', 'warn'); return; }
+    if (isLive()) { prefillFromComposer(); return; } // teks tidak dikosongkan: baru dikosongkan lewat "Selesai, kosongkan"
     var inp = $('composer-input');
     sendMessage(inp.value);
     inp.value = '';
