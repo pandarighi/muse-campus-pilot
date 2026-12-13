@@ -63,6 +63,8 @@ test('server: 10 endpoint baca menjawab 200 + JSON, tanpa CORS, tanpa token', as
   const snap = JSON.parse(all[1]);
   for (const k of ['generatedAt', 'seats', 'teamSummary', 'tasks', 'approvals', 'timeline', 'rules', 'decisions', 'status', 'gate', 'gateCheck', 'anomalies']) assert.ok(k in snap, k);
   assert.ok(!('_internal' in snap));
+  // Task #36: slug repo dikirim agar halaman bisa membangun tautan pra-isi Issue (mode e); nilainya dari config, bukan token.
+  assert.equal(snap.repo, s.cfg.repo);
   assert.equal(JSON.parse(all[2]).length, 8);
   assert.ok(JSON.parse(all[4]).every((x) => x.state === 'closed'));
   // teks GitHub dikirim mentah (di-escape oleh halaman, bukan server)
@@ -252,4 +254,14 @@ test('Task #33: normalisasi hanya akhir baris — isi skrip lain tetap memengaru
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// Task #36 (mode e, D-16): tidak ada endpoint tulis baru. Daftar route API dikunci; semua selain GET/HEAD → 405.
+test('Task #36: daftar route API tetap baca-saja (tanpa endpoint tulis baru)', () => {
+  const { API_ROUTES } = require('../src/http');
+  assert.deepEqual([...API_ROUTES].sort(), ['/api/approvals', '/api/deploy', '/api/health', '/api/rules', '/api/seats', '/api/snapshot', '/api/status', '/api/tasks', '/api/timeline']);
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'http.js'), 'utf8');
+  assert.ok(src.includes("if (req.method !== 'GET' && req.method !== 'HEAD')"));
+  assert.ok(src.includes("form-action 'none'"));
+  assert.ok(src.includes("connect-src 'self'"));
 });
