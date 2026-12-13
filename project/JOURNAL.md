@@ -2,6 +2,15 @@
 
 Ringkasan per sesi, bukan transkrip. Entri terbaru di atas. Hanya fakta, keputusan, dan sisa pekerjaan.
 
+## 2026-12-13 · Muse · koordinator Task #33 (perbaikan CRLF permanen)
+
+- Perbaikan CRLF permanen selesai: `.gitattributes` (`korporat-jaya-terus/index.html text eol=lf`, cakupan sempit satu file) + `buildIndex` menormalisasi akhir baris (`/\r\n?/g`, CR tunggal ikut, mengikuti preprocessing input HTML) hanya untuk menghitung hash CSP; byte yang disajikan tidak diubah; 2 tes baru (hash CRLF = hash LF; normalisasi hanya akhir baris); `npm test` 53/53 (51 lama + 2 baru). Konversi CRLF→LF manual tidak diperlukan lagi.
+- Label `task` + `status:working` dipasang bot di Issue #33 — pertama kali alur label benar-benar dipakai sejak 17 label dibuat (Task #30).
+- Review: REVIEW: PASS tanpa blocking (mutan M1–M4 author + M5–M7 reviewer semua tertangkap; CSP tidak melemah; tes 51 Task #22 tidak diubah sebagai detektor CRLF). DoD 4 diputus verifikasi laptop pasca-merge dengan syarat Issue jangan ditutup sebelum bukti langkah 0–6 tercatat.
+- PR #34 di-merge Owner 13 Des 2026 (merge commit 7be285e); verifikasi laptop Owner langkah 0–6 selesai hari yang sama (PowerShell 5.1 + Git for Windows sungguhan; checkout ulang wajib `Remove-Item` dulu karena `git checkout --` saja tidak menulis ulang file CRLF; hash index.html F7A5F16E… cocok; tes 53/53; pill Live dari HP); Issue #33 ditutup bot.
+- Author chat 47447c09-3faa-45c5-a19a-128fc203f61a, reviewer chat 3da8ac97-7f8a-4227-a0ae-c1fd2043f95a.
+- Catatan: Sonnet 4.5 sudah tidak ada di pemilih model claude.ai (ada Sonnet 5.5/5) sehingga reviewer berjalan Opus 5.5 — D-12 (model per kursi) perlu diperbarui. Follow-up non-blocking reviewer: pesan assert tes 51 menyebut CRLF/.gitattributes (N-2); tes 52 terikat jumlah 3 blok skrip (N-3).
+
 ## 2026-12-06 · Muse · koordinator Task #30 (Tahap 2a — audit baca-saja A-1 s.d. A-7)
 
 - Tahap 2a selesai: server menghitung A-1/A-2/A-3/A-5/A-6/A-7 tiap siklus polling dengan token baca saja (model.js: severity alarm/info + A-5/A-6/A-7; fetcher.js: cakupan event per item diperluas; banner anomali H-1/H-2 di index.html); 20 tes audit baru (audit.test.js, incl. T-1 cabut-lalu-pasang-ulang); skrip A-4 check-a4-graphql.js + A4-README.md (cek viewer{login}, exit 0/1/2/3); project/LABELS.md + TEST-EVIDENCE.md; `npm test` 51/51 (31 lama + 20 baru).
