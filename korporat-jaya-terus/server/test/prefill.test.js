@@ -174,3 +174,91 @@ test('mutasi: perusakan blok pra-isi terdeteksi', () => {
   const noRepoCheck = mutate("if (typeof opts.repo !== 'string' || !REPO_RE.test(opts.repo))", 'if (false)');
   assert.equal(noRepoCheck.build('x', { repo: 'evil.com/a/b' }).ok, true);
 });
+
+// ===== Rework 1 Task #36 (review PR #37 head 2c42da1) =====
+// N-1: judul dipotong per code point; build() yang melempar ditangkap di UI dengan pesan, teks tetap di composer.
+const noLoneSurrogate = (s) => !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(s);
+test('rework N-1: emoji di batas potong judul tidak terbelah (pemicu reviewer 1 dan 2)', () => {
+  for (const t of ['a'.repeat(78) + '😀 sisa', '🔥'.repeat(60), '🔥'.repeat(100), 'kata '.repeat(15) + '👨‍👩‍👧 keluarga ' + '😀'.repeat(20)]) {
+    let r;
+    assert.doesNotThrow(() => { r = build(t); }, t.slice(0, 10));
+    assert.equal(r.ok, true, t.slice(0, 10));
+    assert.ok(noLoneSurrogate(r.title), 'judul tanpa surrogate tunggal');
+    assert.ok(Array.from(r.title).length <= P.TITLE_MAX, `${Array.from(r.title).length} code point`);
+    assert.ok(params(r.url).get('body').endsWith(t), 'badan utuh');
+  }
+  const r1 = build('a'.repeat(78) + '😀 sisa');
+  assert.equal(r1.title, 'a'.repeat(78) + '😀…'); // dipotong per code point: 79 code point + …
+  assert.equal(build('🔥'.repeat(60)).title, '🔥'.repeat(60)); // 60 code point ≤ 80: tidak dipotong
+  assert.equal(build('🔥'.repeat(100)).title, '🔥'.repeat(79) + '…');
+});
+
+test('rework N-1: surrogate tunggal (pemicu reviewer 3) → build() melempar, UI menangkap dan memberi pesan', () => {
+  assert.throws(() => build('x \uD83D y'), URIError);
+  const m = /function prefillFromComposer\(\) \{[\s\S]*?\n {2}\}\n/.exec(html);
+  assert.ok(m, 'prefillFromComposer ada');
+  const fn = m[0];
+  assert.ok(/try \{\s*res = KJT_PREFILL\.build\(/.test(fn), 'build() dibungkus try');
+  assert.ok(/catch \(err\) \{[\s\S]*toast\('Tautan GitHub tidak bisa dibuat dari teks ini[^']*Teks tetap di kolom tulis[^']*', 'bad'\);\s*return;/.test(fn), 'catch memberi toast lalu berhenti');
+  assert.ok(!/catch \(err\) \{[^}]*composer-input'\)\.value\s*=/.test(fn), 'catch tidak mengosongkan composer');
+});
+
+// N-2: mention di dalam code span dibiarkan (sudah tidak hidup); backtick tanpa pasangan di-escape.
+const lastLine = (t) => params(build(t).url).get('body').split('\n').pop();
+test('rework N-2: mention di dalam code span tidak dibungkus ulang (pemicu reviewer)', () => {
+  assert.equal(lastLine('tolong `cek @Tuti` dulu'), 'tolong `cek @Tuti` dulu');
+  assert.equal(lastLine('buka `@Tuti` sekarang'), 'buka `@Tuti` sekarang');
+  assert.equal(lastLine('``kode @Tuti``'), '``kode @Tuti``'); // backtick ganda
+  assert.equal(lastLine('``a ` @Tuti`` lalu @Ujang'), '``a ` @Tuti`` lalu `@Ujang`'); // backtick tunggal di dalam span ganda
+  assert.equal(lastLine('`a` @Tuti `b`'), '`a` `@Tuti` `b`');
+});
+
+test('rework N-2: code span belum tertutup / backtick tanpa pasangan di-escape, mention di luar tetap dinetralkan', () => {
+  assert.equal(lastLine('`belum tutup @Tuti'), '\\`belum tutup `@Tuti`');
+  assert.equal(lastLine('``x` @Tuti'), '\\`\\`x\\` `@Tuti`'); // deretan beda panjang tidak berpasangan
+  assert.equal(lastLine('\\`@Tuti\\`'), '\\` `@Tuti`\\`'); // backtick yang sudah di-escape tetap literal
+  assert.equal(lastLine('\\@Tuti'), '\\ `@Tuti`'); // \@ tetap tampil @: dibungkus, dan backslash tidak boleh meng-escape pembuka
+});
+
+test('rework N-2: pembungkus tidak menempel ke backtick lain; bentuk yang sudah benar tidak berubah', () => {
+  assert.equal(lastLine('`a`@Tuti'), '`a` `@Tuti`');
+  assert.equal(lastLine('@Tuti`b`'), '`@Tuti` `b`');
+  assert.equal(lastLine('(@Tuti) *@Ujang* @org/team a@b.com'), '(`@Tuti`) *`@Ujang`* `@org`/team a@b.com');
+  assert.equal(lastLine('@Tuti di awal'), '`@Tuti` di awal');
+  assert.equal(build('tolong `cek @Tuti` dulu').title, 'tolong `cek @Tuti` dulu');
+});
+
+// Pemeriksa sendiri (aturan code span CommonMark, versi ringkas) untuk memastikan tidak ada @nama hidup di luar code span.
+function liveMentions(md) {
+  const found = [];
+  let i = 0, text = '';
+  const scan = () => { const re = /(^|[^A-Za-z0-9_])@([A-Za-z0-9][A-Za-z0-9-]*)/g; let m; while ((m = re.exec(text))) found.push(m[2]); text = ''; };
+  while (i < md.length) {
+    // Escape CommonMark hanya untuk tanda baca ASCII; karakter yang di-escape tetap teks biasa (\@x tetap tampil @x).
+    if (md[i] === '\\' && /[!-/:-@[-`{-~]/.test(md[i + 1] || '')) { text += md[i + 1] === '`' ? '!' : md[i + 1]; i += 2; continue; }
+    if (md[i] !== '`') { text += md[i]; i++; continue; }
+    let n = 1; while (md[i + n] === '`') n++;
+    let j = i + n, close = -1;
+    while (j < md.length) { if (md[j] !== '`') { j++; continue; } let k = 1; while (md[j + k] === '`') k++; if (k === n) { close = j; break; } j += k; }
+    if (close < 0) { text += ' '.repeat(n); i += n; continue; }
+    text += ' '; scan(); i = close + n;
+  }
+  scan();
+  return found;
+}
+test('rework N-2: acak 3.000 masukan berbacktick → tidak ada mention hidup di badan maupun judul', () => {
+  let seed = 36;
+  const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+  const parts = ['`', '``', '```', '@Tuti', '@Ujang', ' ', 'a', '\\', '\\\\', '(', '*', 'x@y', '@org/team', '😀', '@'];
+  assert.deepEqual(liveMentions('tolong `cek `@Tuti`` dulu'), ['Tuti']); // pemeriksa menangkap pola bocor lama
+  assert.deepEqual(liveMentions('\\`@Tuti`'), ['Tuti']); // dan pola backslash + pembungkus
+  for (let n = 0; n < 3000; n++) {
+    let t = ''; const len = 1 + rnd(12);
+    for (let k = 0; k < len; k++) t += parts[rnd(parts.length)];
+    if (!t.trim()) continue;
+    const r = build(t);
+    const body = params(r.url).get('body').split('\n\n').pop();
+    assert.deepEqual(liveMentions(body), [], JSON.stringify(t));
+    assert.deepEqual(liveMentions(r.title.replace(/…$/, '')), [], 'judul ' + JSON.stringify(t));
+  }
+});
