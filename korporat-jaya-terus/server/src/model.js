@@ -77,11 +77,17 @@ function normRisk(v) {
 
 function sortAsc(arr, key = 'created_at') { return [...arr].sort((a, b) => ms(a[key]) - ms(b[key])); }
 
-// §2.7 Definisi "Issue sah".
+// §2.7 Definisi "Issue sah" — mode e (D-16, Task #36).
+// Selama mode tautan pra-isi (mode e) syarat (i) DITANGGUHKAN: Issue buatan Owner tidak lagi sah seketika.
+// Setiap Issue, apa pun penulis dan labelnya, sah hanya bila label `mulai` terakhir dipasang Owner (basis 'ii')
+// dan tidak dicabut sesudahnya. Penangguhan berakhir hanya lewat keputusan baru yang mencatat d2 (GitHub App) aktif
+// dan lulus DoD-nya; mengembalikan basis (i) wajib lewat Task tersendiri, bukan lewat konfigurasi.
 function validity(issue, events, cfg) {
-  if (ieq(login(issue.user), cfg.ownerLogin)) return { valid: true, basis: 'i', reason: null };
+  const byOwner = ieq(login(issue.user), cfg.ownerLogin);
   const hasMulai = hasLabel(issue, 'mulai');
-  if (!hasMulai) return { valid: false, basis: null, reason: 'menunggu label mulai dari Owner' };
+  if (!hasMulai) {
+    return { valid: false, basis: null, reason: byOwner ? 'menunggu label mulai dari Owner (mode e, D-16: Issue Owner juga wajib mulai)' : 'menunggu label mulai dari Owner' };
+  }
   if (!Array.isArray(events)) return { valid: false, basis: null, reason: 'riwayat label belum terbaca' };
   let last = null;
   let removedAfter = false;
@@ -236,10 +242,12 @@ function buildSnapshot(raw, cfg, nowMs) {
       if (!firstLine(body).startsWith('[KJT]')) { a3 = true; pushAnomaly('A-3', i.number, 'label sumber:kjt di Issue yang baris pertamanya bukan [KJT]'); }
       const created = ms(i.created_at);
       for (const e of evs || events.filter((x) => x.number === i.number)) {
-        if (e.event === 'labeled' && e.label && String(e.label.name).toLowerCase() === 'sumber:kjt' && ms(e.created_at) - created > 60 * 1000) {
-          a3 = true;
-          pushAnomaly('A-3', i.number, 'label sumber:kjt dipasang lebih dari 60 detik setelah Issue dibuat');
-        }
+        if (e.event !== 'labeled' || !e.label || String(e.label.name).toLowerCase() !== 'sumber:kjt' || ms(e.created_at) - created <= 60 * 1000) continue;
+        // Mode e (Task #36, KJT-LIVE-DESIGN §6.1 A-3): Issue yang DITULIS Owner dan labelnya DIPASANG Owner bukan pemalsuan
+        // sumber halaman (bila parameter labels tautan pra-isi tidak terpasang, Owner memasangnya manual). Pelaku lain tetap A-3.
+        if (ieq(login(i.user), cfg.ownerLogin) && ieq(login(e.actor), cfg.ownerLogin)) continue;
+        a3 = true;
+        pushAnomaly('A-3', i.number, 'label sumber:kjt dipasang lebih dari 60 detik setelah Issue dibuat');
       }
     }
 
@@ -447,7 +455,10 @@ function buildSnapshot(raw, cfg, nowMs) {
     });
   }
   for (const d of deployIssues.filter((x) => x.state === 'open')) pending.push({ type: 'deploy', number: d.number, title: d.title || '', url: d.html_url });
-  for (const t of openTasks.filter((x) => x.usulan && !x.valid)) pending.push({ type: 'usulan', number: t.number, title: t.title, reason: t.validReason, url: t.url });
+  // Usulan belum sah (bot atau Owner via tautan pra-isi) + mode e (D-16): Issue Owner tanpa `mulai` juga menunggu Owner, tidak hilang dari antrean.
+  for (const t of openTasks.filter((x) => !x.valid && (x.usulan || ieq(x.author, cfg.ownerLogin)))) {
+    pending.push({ type: t.usulan ? 'usulan' : 'mulai', number: t.number, title: t.title, reason: t.validReason, author: t.author, byOwner: ieq(t.author, cfg.ownerLogin), url: t.url });
+  }
 
   const history = pulls
     .filter((p) => p.state === 'closed' && ms(p.closedAt) >= nowMs - 14 * DAY)
@@ -495,6 +506,8 @@ function buildSnapshot(raw, cfg, nowMs) {
 
   return {
     generatedAt: new Date(nowMs).toISOString(),
+    // Slug repo dari config (KJT_REPO, sudah divalidasi loadConfig): halaman membangun tautan pra-isi Issue (mode e, Task #36).
+    repo: typeof cfg.repo === 'string' ? cfg.repo : null,
     seats,
     seatsMeta: { version: seatsParsed.version, models: seatsParsed.models, maxNew: seatsParsed.maxNew },
     teamSummary: { activeTasks: home.activeTasks, done30d: tasks.filter((t) => doneWithin(t, 30)).length, seatCount: seats.length },
