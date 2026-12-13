@@ -1560,13 +1560,59 @@ component(window.SakugaFX);
     var REPO_RE = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
     var PERAN_RE = /^[A-Za-z0-9 ._-]{1,40}$/;
     // @nama ditulis sebagai kode (`@nama`) agar GitHub tidak me-mention akun GitHub asli yang kebetulan bernama sama.
-    function neutralize(t) { return String(t).replace(/(^|[^A-Za-z0-9_`])@([A-Za-z0-9][A-Za-z0-9-]*)/g, '$1`@$2`'); }
+    // Rework N-2: code span (deretan n backtick sampai deretan n backtick berikutnya, aturan CommonMark) dilewati apa adanya,
+    // karena mention di dalamnya sudah tidak hidup. Deretan backtick tanpa pasangan di-escape (\`) agar tidak berpasangan
+    // dengan backtick sisipan; \x disalin apa adanya. Bila pembungkus akan menempel ke backtick lain (deretan bisa menyatu)
+    // atau diawali backslash (\` = backtick literal, pembungkus jadi bocor), disisipkan satu spasi.
+    var MENTION_RE = /@([A-Za-z0-9][A-Za-z0-9-]*)/g;
+    function neutralizePlain(seg, prev, next) {
+      // "Sebelum" dibaca dari hasil yang sudah dibangun (bukan teks asli): @a@b → `@a` lalu @b diawali backtick, ikut dibungkus.
+      var out = '', last = 0, m;
+      MENTION_RE.lastIndex = 0;
+      while ((m = MENTION_RE.exec(seg))) {
+        out += seg.slice(last, m.index);
+        last = m.index + m[0].length;
+        var before = out ? out.charAt(out.length - 1) : prev;
+        if (before && /[A-Za-z0-9_]/.test(before)) { out += m[0]; continue; } // a@b.com: bukan mention
+        var after = last < seg.length ? seg.charAt(last) : next;
+        out += (before === '`' || before === '\\' ? ' ' : '') + '`@' + m[1] + '`' + (after === '`' || after === '@' ? ' ' : '');
+      }
+      return out + seg.slice(last);
+    }
+    function neutralize(t) {
+      t = String(t);
+      var out = '', plain = '', i = 0;
+      function flush(next) { out += neutralizePlain(plain, out.charAt(out.length - 1), next); plain = ''; }
+      while (i < t.length) {
+        var ch = t.charAt(i);
+        if (ch === '\\' && i + 1 < t.length) { plain += t.substr(i, 2); i += 2; continue; }
+        if (ch !== '`') { plain += ch; i++; continue; }
+        var n = 1;
+        while (t.charAt(i + n) === '`') n++;
+        var j = i + n, close = -1;
+        while (j < t.length) {
+          if (t.charAt(j) !== '`') { j++; continue; }
+          var k = 1;
+          while (t.charAt(j + k) === '`') k++;
+          if (k === n) { close = j; break; }
+          j += k;
+        }
+        if (close < 0) { plain += new Array(n + 1).join('\\`'); i += n; continue; }
+        flush('`');
+        out += t.slice(i, close + n);
+        i = close + n;
+      }
+      flush('');
+      return out;
+    }
     function clean(t) { return String(t == null ? '' : t).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim(); }
     function titleOf(text) {
       var line = text.split('\n').filter(function (l) { return l.trim() !== ''; })[0] || '';
       line = neutralize(line.replace(/\s+/g, ' ').trim());
-      if (line.length <= TITLE_MAX) return line;
-      var cut = line.slice(0, TITLE_MAX - 1), sp = cut.lastIndexOf(' ');
+      // Rework N-1: hitung dan potong per code point (Array.from), bukan per code unit UTF-16, agar emoji tidak terbelah.
+      var cps = Array.from(line);
+      if (cps.length <= TITLE_MAX) return line;
+      var cut = cps.slice(0, TITLE_MAX - 1).join(''), sp = cut.lastIndexOf(' ');
       return (sp >= 40 ? cut.slice(0, sp) : cut).replace(/[\s`]+$/, '') + '…';
     }
     function seatFor(text, seats) {
@@ -1609,7 +1655,14 @@ component(window.SakugaFX);
   var REOPEN_GUARD_MS = 2000;
   function prefillFromComposer() {
     var s = live.snap;
-    var res = KJT_PREFILL.build($('composer-input').value, { repo: s && s.repo, seats: s && s.seats });
+    var res;
+    try {
+      res = KJT_PREFILL.build($('composer-input').value, { repo: s && s.repo, seats: s && s.seats });
+    } catch (err) { // Rework N-1: jangan gagal diam (mis. URIError dari karakter rusak); teks tetap di composer.
+      live.prefill = null; renderPrefill();
+      toast('Tautan GitHub tidak bisa dibuat dari teks ini (ada karakter yang tidak sah, mis. emoji rusak). Teks tetap di kolom tulis; hapus karakter itu lalu kirim lagi.', 'bad');
+      return;
+    }
     if (res.reason === 'kosong') { toast('Tulis isi tugas dulu.', 'warn'); return; }
     var cur = live.prefill;
     if (cur && cur.opened && res.ok && cur.res.url === res.url) {
