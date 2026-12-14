@@ -2,6 +2,14 @@
 
 Ringkasan per sesi, bukan transkrip. Entri terbaru di atas. Hanya fakta, keputusan, dan sisa pekerjaan.
 
+## 2026-12-14 · Muse · koordinator Task #36 (Tahap 2b-e — mode e tautan pra-isi Issue)
+
+- Tahap 2b-e selesai: composer live membangun URL pra-isi `issues/new` (badan berawalan `[KJT]`, baris `Peran:` dari mention kursi, label `usulan,sumber:kjt`, `@nama` dinetralkan, batas URL 6.000 teruji nyata, panel pratinjau + peringatan publik/Submit Owner/`mulai` D-16, penjaga klik ganda, slug repo dari snapshot); `validity()` basis (i) ditangguhkan selama mode e; Approval Queue menampilkan Issue Owner belum sah (USULAN/MENUNGGU MULAI); pengecualian A-3 label `sumber:kjt` manual Owner di Issue Owner; desain §2.7-e baru, §3.3 ditunda; server tetap baca-saja, tanpa token tulis; `npm test` 86/86 (53 lama + 33 baru).
+- Review: lampiran tidak sampai ke sesi reviewer (UI unggah) → UNCERTAIN tanpa penilaian, jalur PR-dulu dipakai (reviewer review dari clone branch). REVIEW: PASS head 2c42da1 dengan N-1 (judul membelah emoji → Kirim diam) + N-2 (mention bocor di code span); Owner memilih perbaiki dulu. Rework 1 (82/82, head 8c25e53) → REVIEW: FAIL B-1 (pasangan backtick lintas blok, regresi). Rework 2 (`neutralize` per baris + N-9 `_@nama_` + tes pengunci toast, 86/86, head 56b8633) → REVIEW: PASS. Kasus `<div>@Tuti</div>` dicatat Task lanjutan non-blocking.
+- PR #37 di-merge Owner 13 Des 2026 20.30 WIB (merge commit 1cf8a6e). Verifikasi laptop/HP Owner DoD 7 langkah 1–7 selesai 13–14 Des 2026: pull + 86/86; Live dari laptop/HP; pratinjau benar; tautan membuka aplikasi GitHub (judul/badan utuh) tetapi parameter `labels` tidak dibawa aplikasi sehingga label dipasang manual Owner; Issue uji #38 tampil USULAN menunggu `mulai` tanpa banner A-3; `mulai` di #38/#36 mengosongkan Approval Queue tanpa A-1; #38 ditutup not planned; teks 7.000 karakter ditolak jelas (URL 10025) tanpa tombol Buka, teks mendekati batas (URL 5904) tampil pratinjau. Issue #36 ditutup bot.
+- Author chat 34282914-4747-47ff-bc5e-88f4463d728f, reviewer chat e7d64fd6-c4ea-482d-86e4-fe8a120648b7.
+- Sisa: Tahap 2b-d2 GitHub App (Owner menyiapkan App); token baca perpanjang sebelum 31 Des 2026; perilaku `labels` lewat browser web belum terbukti; panel pratinjau HP sedikit terpotong pada teks sangat panjang (kosmetik).
+
 ## 2026-12-13 · Muse · koordinator Task #33 (perbaikan CRLF permanen)
 
 - Perbaikan CRLF permanen selesai: `.gitattributes` (`korporat-jaya-terus/index.html text eol=lf`, cakupan sempit satu file) + `buildIndex` menormalisasi akhir baris (`/\r\n?/g`, CR tunggal ikut, mengikuti preprocessing input HTML) hanya untuk menghitung hash CSP; byte yang disajikan tidak diubah; 2 tes baru (hash CRLF = hash LF; normalisasi hanya akhir baris); `npm test` 53/53 (51 lama + 2 baru). Konversi CRLF→LF manual tidak diperlukan lagi.
