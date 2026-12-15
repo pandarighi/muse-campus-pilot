@@ -95,6 +95,11 @@ body.is-live #mode-pill::before{content:"";width:7px;height:7px;border-radius:50
 .msg.sys .mtext{color:var(--warn);font-weight:600}
 .composer{display:flex;gap:8px;padding:12px 22px;border-top:1.5px solid var(--line);background:var(--surface)}
 .composer .input{flex:1}
+/* Task #41 — kartu chat: riwayat di-scroll di dalam kartu, composer tetap terlihat, penanda pesan baru */
+.chat-wrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 22px 10px}
+.chat-card{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);padding:16px 18px 2px}
+.btn.chat-new{position:absolute;left:0;right:0;bottom:22px;margin:0 auto;width:max-content;z-index:2;padding:4px 14px;font-size:12.5px;background:var(--violet);color:var(--on-primary)}
+/* /Task #41 */
 /* Panel pratinjau tautan pra-isi Issue (mode e, Task #36) */
 .prefill{padding:12px 22px;border-top:1.5px solid var(--line);background:var(--surface);max-height:48vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
 .prefill h4{margin:0}
@@ -260,6 +265,11 @@ details.sec summary{cursor:pointer;font-weight:800}
   .team{grid-column:2;border-left:0;border-top:1.5px solid var(--line);overflow:visible}
   .team-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 12px}
   .scroll{overflow:visible}
+  /* Task #41 — HP/tablet: tinggi kartu terbatas (cadangan 62dvh; fitChat() menghitung tinggi pasti agar composer muat di layar) */
+  .chat-wrap{flex:0 0 auto}
+  .scroll.chat-card{overflow-y:auto;flex:0 0 auto;height:62dvh;min-height:200px}
+  .composer{position:sticky;bottom:0;z-index:4}
+  /* /Task #41 */
 }
 /* HP: sidebar jadi bar atas */
 @media (max-width:640px){
@@ -270,6 +280,9 @@ details.sec summary{cursor:pointer;font-weight:800}
   .badge{right:2px}
   .main,.team{grid-column:1}
   .top,.scroll,.tabs,.composer{padding-left:12px;padding-right:12px}
+  /* Task #41 — HP: jarak tepi kartu chat */
+  .chat-wrap{padding:10px 12px 8px}
+  /* /Task #41 */
   .top h1{font-size:24px}
   .srow{grid-template-columns:minmax(0,1fr)}
   .team-list{grid-template-columns:minmax(0,1fr)}
@@ -312,7 +325,10 @@ details.sec summary{cursor:pointer;font-weight:800}
 
     <section class="view" id="v-chat">
       <div class="tabs" id="tabs" role="tablist" aria-label="Channel"></div>
-      <div class="scroll" id="msgs"></div>
+      <div class="chat-wrap" id="chat-wrap">
+        <div class="scroll chat-card" id="msgs" aria-label="Riwayat chat" tabindex="0"></div>
+        <button class="btn chat-new hidden" type="button" id="chat-new" aria-label="Lompat ke pesan terbaru">↓ Pesan baru</button>
+      </div>
       <div class="prefill hidden" id="kjt-prefill" aria-live="polite"></div>
       <form class="composer" id="composer" autocomplete="off">
         <input class="input" id="composer-input" placeholder="Tulis tugas…" aria-label="Tulis pesan">
@@ -1243,6 +1259,52 @@ component(window.SakugaFX);
     $('composer-input').placeholder = 'Tulis tugas… mention @' + seatById('tuti').name + ', @' + seatById('aceng').name + ', @' + seatById('asep').name + ', …';
   }
 
+  // <kjt-chatscroll> Task #41: keputusan posisi scroll kartu chat. Fungsi murni tanpa DOM; test/chatScroll.test.js
+  var KJT_CHATSCROLL = (function () {
+    var NEAR = 48; // piksel: sedekat ini ke dasar kartu dianggap "sedang di bawah"
+    function atBottom(m) { return !m || m.scrollHeight - m.scrollTop - m.clientHeight <= NEAR; }
+    // mode: 'top' = channel baru dibuka, 'bottom' = Owner baru mengirim, 'keep' = render ulang/polling.
+    // Hasil: to 'bottom' | 'top' | 'keep' (posisi lama), newMsg = tampilkan penanda pesan baru.
+    function decide(o) {
+      var open = { to: o.topOnOpen ? 'top' : 'bottom', newMsg: false };
+      if (o.mode === 'top' || o.key !== o.prevKey) return open;
+      if (o.mode === 'bottom' || o.wasAtBottom) return { to: 'bottom', newMsg: false };
+      return { to: 'keep', newMsg: !!o.pending || o.n > o.prevN };
+    }
+    return { NEAR: NEAR, atBottom: atBottom, decide: decide };
+  })();
+  // </kjt-chatscroll>
+
+  // stick = kartu sedang menempel di pesan terbaru; dipakai saat ukuran kartu/tata letak di atasnya berubah sesudah render.
+  var chatView = { key: null, n: 0, pending: false, recount: false, stick: true };
+  var narrowMq = window.matchMedia ? window.matchMedia('(max-width:1100px)') : null;
+  function chatKey() { return isLive() ? 'live:' + live.ch : 'demo:' + state.ch; }
+  function chatBefore(box) { return { top: box.scrollTop, atBottom: KJT_CHATSCROLL.atBottom(box) }; }
+  // HP/tablet (halaman ikut scroll): tinggi kartu = sisa layar di bawah posisi kartu dikurangi pratinjau + composer,
+  // dibatasi 70% tinggi layar; minimum 200px (layar sangat pendek: composer sticky tetap terlihat).
+  function fitChat() {
+    var box = $('msgs');
+    if (!narrowMq || !narrowMq.matches || state.view !== 'chat') { box.style.height = ''; return; }
+    var vh = window.innerHeight, pf = $('kjt-prefill');
+    var top = box.getBoundingClientRect().top + window.scrollY;
+    var below = $('composer').offsetHeight + (pf.classList.contains('hidden') ? 0 : pf.offsetHeight) + 12;
+    box.style.height = Math.max(200, Math.min(vh - top - below, Math.round(vh * 0.7))) + 'px';
+  }
+  function refitChat() {
+    if (state.view !== 'chat') return;
+    var box = $('msgs'), b = chatView.stick || KJT_CHATSCROLL.atBottom(box);
+    fitChat();
+    if (b) box.scrollTop = box.scrollHeight;
+  }
+  function placeChat(box, before, scroll, topOnOpen) {
+    fitChat();
+    var key = chatKey(), n = box.querySelectorAll('.msg').length;
+    var d = KJT_CHATSCROLL.decide({ mode: scroll, key: key, prevKey: chatView.key, wasAtBottom: before.atBottom, n: n, prevN: chatView.recount ? n : chatView.n, pending: chatView.pending, topOnOpen: topOnOpen });
+    if (d.to === 'bottom') box.scrollTop = box.scrollHeight; else if (d.to === 'top') box.scrollTop = 0; else box.scrollTop = before.top;
+    chatView.key = key; chatView.n = n; chatView.pending = d.newMsg; chatView.recount = false; chatView.stick = d.to === 'bottom';
+    $('chat-new').classList.toggle('hidden', !d.newMsg);
+  }
+
   function renderChat(scroll) {
     if (isLive()) return renderChatLive(scroll);
     var tabs = '';
@@ -1250,12 +1312,10 @@ component(window.SakugaFX);
       tabs += '<button class="tab' + (c.id === state.ch ? ' active' : '') + '" type="button" role="tab" aria-selected="' + (c.id === state.ch) + '" data-act="channel" data-ch="' + c.id + '">' + c.label + '</button>';
     });
     $('tabs').innerHTML = tabs;
-    var box = $('msgs'), keep = box.scrollTop, html = '';
+    var box = $('msgs'), before = chatBefore(box), html = '';
     msgs[state.ch].forEach(function (m) { html += msgHtml(m); });
     box.innerHTML = html;
-    if (scroll === 'bottom') box.scrollTop = box.scrollHeight;
-    else if (scroll === 'top') box.scrollTop = 0;
-    else box.scrollTop = keep;
+    placeChat(box, before, scroll, false);
     var ch = chById(state.ch);
     $('subtitle').innerHTML = ch.label + ' — ' + ch.desc();
   }
@@ -1389,7 +1449,8 @@ component(window.SakugaFX);
     else if (state.view === 'settings') renderSettings();
   }
 
-  function renderAll(scroll) { renderNav(); renderView(scroll); renderTeam(); }
+  // Task #41: ukur ulang kartu chat setelah seluruh halaman selesai di-render (banner/subjudul bisa berubah sesudah renderChat).
+  function renderAll(scroll) { renderNav(); renderView(scroll); renderTeam(); refitChat(); }
 
   // ---------- Aksi ----------
   function setDraft(id, status) {
@@ -1497,7 +1558,7 @@ component(window.SakugaFX);
         draftOrder.push(id);
         msgs[ch].push({ who: s.id, t: now(), html: 'Siap, ini draft-nya — menunggu approval Owner.', draft: id });
       }
-      if (state.view === 'chat' && state.ch === ch) renderAll('bottom'); else renderAll('keep');
+      renderAll('keep'); // Task #41: ikut turun hanya bila Owner sedang di bawah
     }, 400);
   }
 
@@ -1689,7 +1750,7 @@ component(window.SakugaFX);
   }
   function renderPrefill() {
     var el = $('kjt-prefill'), p = live.prefill;
-    if (!isLive() || !p) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    if (!isLive() || !p) { el.classList.add('hidden'); el.innerHTML = ''; refitChat(); return; }
     var r = p.res, s = live.snap, h = '';
     h += '<h4><span class="tag">USULAN</span>Pratinjau Issue baru (tautan pra-isi GitHub)</h4>';
     h += '<div class="banner warn">Isi ini akan PUBLIK di GitHub (repo publik). Halaman ini tidak mengirim apa pun: tab GitHub terbuka dengan isi terisi, periksa di sana lalu tekan Submit dari akun Owner. Issue baru tetap wajib label <b>mulai</b> dari Owner sebelum dikerjakan (D-16).</div>';
@@ -1725,6 +1786,7 @@ component(window.SakugaFX);
       : '<pre class="log">' + esc(r.body) + '</pre>';
     el.innerHTML = h;
     el.classList.remove('hidden');
+    refitChat();
   }
 
   function getJson(path, timeoutMs) {
@@ -1803,7 +1865,7 @@ component(window.SakugaFX);
       var nr = liveTaskNo();
       if (nr) loadTask(nr);
       renderAll('top');
-    } else if (act === 'toggle-luar') { live.showLuar = !live.showLuar; renderAll('keep'); }
+    } else if (act === 'toggle-luar') { live.showLuar = !live.showLuar; chatView.recount = true; renderAll('keep'); }
     else if (act === 'kjt-open') openPrefill(false);
     else if (act === 'kjt-reopen') openPrefill(true);
     else if (act === 'kjt-cancel') { live.prefill = null; renderPrefill(); }
@@ -1914,7 +1976,7 @@ component(window.SakugaFX);
       return '<button class="tab' + (c.id === live.ch ? ' active' : '') + '" type="button" role="tab" aria-selected="' + (c.id === live.ch) + '" data-act="live-ch" data-ch="' + esc(c.id) + '">' + esc(c.label) + '</button>';
     }).join('');
 
-    var box = $('msgs'), keep = box.scrollTop, h = '';
+    var box = $('msgs'), before = chatBefore(box), h = '';
     if (!s) h = '<p class="meta">Memuat data dari server…</p>';
     else if (live.ch === 'umum') {
       $('subtitle').textContent = '#umum — Timeline repo: Issue, PR, review, dan label.';
@@ -1942,9 +2004,7 @@ component(window.SakugaFX);
       } else if (!d.err) h += '<p class="meta">Memuat isi channel…</p>';
     }
     box.innerHTML = h;
-    if (scroll === 'bottom') box.scrollTop = box.scrollHeight;
-    else if (scroll === 'top') box.scrollTop = live.ch === 'umum' ? box.scrollHeight : 0;
-    else box.scrollTop = keep;
+    placeChat(box, before, scroll, live.ch === 'arsip');
   }
 
   function renderHomeLive() {
@@ -2139,6 +2199,22 @@ component(window.SakugaFX);
       toast('Model ' + s.name + ' → ' + s.model, 'ok');
     }
   });
+
+  // Task #41: penanda pesan baru hilang saat Owner sampai di bawah; klik penanda = lompat ke pesan terbaru.
+  $('msgs').addEventListener('scroll', function () {
+    var b = KJT_CHATSCROLL.atBottom($('msgs'));
+    chatView.stick = b;
+    if (b && chatView.pending) { chatView.pending = false; $('chat-new').classList.add('hidden'); }
+  }, { passive: true });
+  // Ukuran kartu berubah (lebar/tinggi layar, tata letak di atasnya): tetap menempel di pesan terbaru bila sebelumnya di bawah.
+  if (window.ResizeObserver) new ResizeObserver(function () { if (chatView.stick && state.view === 'chat') { var box = $('msgs'); box.scrollTop = box.scrollHeight; } }).observe($('msgs'));
+  $('chat-new').addEventListener('click', function () {
+    var box = $('msgs');
+    box.scrollTop = box.scrollHeight;
+    chatView.pending = false; chatView.stick = true;
+    $('chat-new').classList.add('hidden');
+  });
+  window.addEventListener('resize', refitChat);
 
   $('composer').addEventListener('submit', function (e) {
     e.preventDefault();
