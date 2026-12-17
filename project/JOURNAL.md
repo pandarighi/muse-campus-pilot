@@ -2,6 +2,14 @@
 
 Ringkasan per sesi, bukan transkrip. Entri terbaru di atas. Hanya fakta, keputusan, dan sisa pekerjaan.
 
+## 2026-12-17 · Muse · koordinator Task #41 (kartu chat scroll sendiri)
+
+- Task #41 selesai: chat KJT jadi kartu sendiri dengan scroll internal, composer + Kirim selalu terlihat di bawah kartu, channel dibuka di pesan terbaru, polling mengikuti bila Owner di bawah dan tidak melompat bila membaca ke atas (penanda "↓ Pesan baru"); live + demo, terang/gelap, HP + desktop; tanpa dependensi baru, token :root, CSP hash, vendor Sakuga byte-identik; `npm test` 96/96 (86 lama + 10 baru chatScroll).
+- Review sesi terpisah: REVIEW: PASS (Commit: aff25e6) tanpa blocking; tinggi kartu HP 390×844 52,2dvh dinilai diterima (angka ±60–70dvh di Issue contoh; menaikkan mendorong composer keluar layar), usul Task lanjutan header chat ringkas di HP; penanda bisa tidak muncul saat timeline #umum penuh 100 event.
+- PR #42 di-merge Owner 17 Des 2026 21.21 WIB (merge commit 0ab7d76). Verifikasi Owner: pull fast-forward 1cf8a6e..0ab7d76; server sempat gagal bind EADDRNOTAVAIL karena Tailscale mati, sesudah dinyalakan halaman Live terbuka dari HP (data per 21.36) dengan kartu chat, pesan terbaru (merge/closed PR #42) di bawah, composer + Kirim terlihat. Issue #41 ditutup bot.
+- Author chat 523918db-6b6b-419c-9b4d-8e15aba5ede7, reviewer chat bd82582f-362b-4c7e-a76f-e20acd03ba56.
+- Sisa: Task #40 pilot desain (spesifikasi Cecep dari mockup B belum dilanjut); Tahap 2b-d2 GitHub App belum diputuskan (D-18); token baca perpanjang sebelum 31 Des 2026.
+
 ## 2026-12-14 · Muse · koordinator Task #36 (Tahap 2b-e — mode e tautan pra-isi Issue)
 
 - Tahap 2b-e selesai: composer live membangun URL pra-isi `issues/new` (badan berawalan `[KJT]`, baris `Peran:` dari mention kursi, label `usulan,sumber:kjt`, `@nama` dinetralkan, batas URL 6.000 teruji nyata, panel pratinjau + peringatan publik/Submit Owner/`mulai` D-16, penjaga klik ganda, slug repo dari snapshot); `validity()` basis (i) ditangguhkan selama mode e; Approval Queue menampilkan Issue Owner belum sah (USULAN/MENUNGGU MULAI); pengecualian A-3 label `sumber:kjt` manual Owner di Issue Owner; desain §2.7-e baru, §3.3 ditunda; server tetap baca-saja, tanpa token tulis; `npm test` 86/86 (53 lama + 33 baru).
