@@ -1,6 +1,6 @@
 # STATUS
 
-Diperbarui: 2026-12-14 · oleh: Muse (koordinator)
+Diperbarui: 2026-12-17 · oleh: Muse (koordinator)
 
 ## Posisi
 
@@ -16,7 +16,8 @@ Diperbarui: 2026-12-14 · oleh: Muse (koordinator)
 - **Tahap 2a (audit baca-saja A-1 s.d. A-7, Task #30) di-merge 6 Des 2026 (PR #31)**: 17 label proyek dibuat (task, status:*, usulan, sumber:kjt, mulai, gate, gate:1–5, blokir:limit); server menghitung A-1/A-2/A-3/A-5/A-6/A-7 tiap siklus polling dengan token baca saja; banner anomali di halaman KJT; A-4 terbukti READABLE (Issue #22, HTTP 200, viewer pandarighi-bot, totalCount 2, exit 0); audit ulang pasca-label 0 anomali; `npm test` 51/51 (31 lama + 20 baru); REVIEW: PASS (Commit: 44b6853) setelah UNCERTAIN + REWORK: PASS; Issue #30 ditutup bot
 - **Task #33 (perbaikan CRLF permanen) di-merge 13 Des 2026 (PR #34)**: `.gitattributes` `korporat-jaya-terus/index.html text eol=lf` + `buildIndex` menormalisasi akhir baris (`/\r\n?/g`, CR tunggal ikut) hanya untuk hash CSP; 2 tes baru, `npm test` 53/53; REVIEW: PASS tanpa blocking; verifikasi laptop Owner langkah 0–6 selesai (checkout ulang wajib hapus file dulu; mode live dari HP tanpa konversi manual); Issue #33 ditutup bot. Konversi CRLF→LF manual tidak diperlukan lagi
 - **Tahap 2b-e (mode e tautan pra-isi Issue, Task #36) di-merge 13 Des 2026 (PR #37, merge commit 1cf8a6e)**: composer live aktif membangun URL pra-isi `issues/new` (judul/badan berawalan `[KJT]`/baris `Peran:`/label `usulan,sumber:kjt`, batas URL 6.000, panel pratinjau + peringatan publik/Submit Owner/`mulai` D-16, penjaga klik ganda); `validity()` basis (i) ditangguhkan selama mode e (semua Issue wajib `mulai` Owner), Approval Queue menampilkan Issue Owner belum sah, pengecualian A-3 untuk label manual Owner; server tetap baca-saja tanpa token tulis; `npm test` 86/86; REVIEW: PASS (Commit: 56b8633) setelah rework 1 (N-1 judul emoji, N-2 mention code span) FAIL B-1 (backtick lintas blok) lalu rework 2 (per baris + N-9 `_@nama_` + pengunci toast); verifikasi laptop/HP Owner DoD 7 langkah 1–7 selesai 13–14 Des 2026 (Issue uji #38; label tidak terpasang otomatis lewat aplikasi GitHub sehingga dipasang manual Owner tanpa A-3; teks 7.000 ditolak jelas, URL 5904 tampil pratinjau); Issue #36 ditutup bot
-- PR aktif: tidak ada · Issue terbuka: tidak ada (Issue #36 ditutup bot setelah verifikasi DoD 7)
+- **Task #41 (kartu chat scroll sendiri) di-merge 17 Des 2026 (PR #42, merge commit 0ab7d76)**: chat #umum/channel Task jadi kartu scroll internal, composer + Kirim selalu terlihat, dibuka di pesan terbaru, polling tidak melompat saat membaca ke atas (penanda "↓ Pesan baru"); `npm test` 96/96; REVIEW: PASS (Commit: aff25e6) tanpa blocking; tinggi kartu HP 46–52dvh (header memakan ruang, usul Task lanjutan header ringkas); verifikasi HP Owner 17 Des 2026 (Live, composer terlihat, terbaru di bawah); Issue #41 ditutup bot
+- PR aktif: tidak ada · Issue terbuka: #40 (pilot peran desain banner anomali, gate:2)
 
 ## Berikutnya
 
