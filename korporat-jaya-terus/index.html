@@ -14,6 +14,7 @@
   --stroke:3.2px;--r:18px;--rc:15px;
   --ok:#13855a;--warn:#a86400;--bad:#d42a66;
   --owner-bg:#fff0f7;--owner-line:#ffc2de;--log:#f4f3fc;
+  --a-on-sev:#ffffff;--a-bad-bg:#fff0f5;--a-warn-bg:#fff6e6;--a-info-bg:#f3f2ff;--a-ok-bg:#edf8f2;
   color-scheme:light;
 }
 /* Mode gelap — palet ungu pastel tua (rancangan sendiri) */
@@ -23,6 +24,7 @@
   --shadow-c:#0f0b21;
   --ok:#7fdcb0;--warn:#f0c27a;--bad:#ff8fb5;
   --owner-bg:rgba(255,95,168,.13);--owner-line:rgba(255,95,168,.45);--log:#130f25;
+  --a-on-sev:#1a1430;--a-bad-bg:#3a1b3c;--a-warn-bg:#33263a;--a-info-bg:#2a2452;--a-ok-bg:#16302e;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -257,6 +259,66 @@ details.sec{border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;m
 details.sec summary{cursor:pointer;font-weight:800}
 .toggle-luar{margin-bottom:12px}
 
+/* Task #40 */
+/* Panel audit anomali di Home (docs/design/banner-anomali/DESIGN.md v1.0 + mockup B). Warna hanya var(--…); tanpa animasi. */
+#v-home{overflow-y:auto}
+#v-home>#home-body{flex:0 0 auto;overflow:visible}
+.audit{flex:0 0 auto;margin:18px 22px 0;container-type:inline-size;font-weight:500;font-size:14px;line-height:1.45;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);overflow:hidden}
+.audit[data-level="alarm"]{border:2.5px solid var(--bad)}
+.audit[data-level="warn"]{border:2.5px dashed var(--warn)}
+.audit[data-level="info"]{border:1.5px solid var(--accent-t)}
+.audit[data-level="ok"]{border:1.5px solid var(--ok)}
+.audit[data-level="idle"]{border:1.5px dashed var(--muted);box-shadow:none}
+.audit .ic{width:16px;height:16px;flex:0 0 auto}
+.audit .a-badge .ic{width:17px;height:17px}
+.audit .a-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 14px;background:var(--chip)}
+.audit[data-level="alarm"] .a-head{background:var(--a-bad-bg)}
+.audit[data-level="warn"] .a-head{background:var(--a-warn-bg)}
+.audit[data-level="info"] .a-head{background:var(--a-info-bg)}
+.audit[data-level="ok"] .a-head{background:var(--a-ok-bg)}
+.audit .a-badge,.audit .a-tag{display:inline-flex;align-items:center;gap:5px;font-weight:800;letter-spacing:.05em;border-radius:999px;border:1.5px solid var(--line);white-space:nowrap}
+.audit .a-badge{font-size:12px;padding:3px 10px 3px 7px}
+.audit[data-level="alarm"] .a-badge,.audit .a-tag[data-sev="alarm"]{background:var(--bad);border-color:var(--bad);color:var(--a-on-sev)}
+.audit[data-level="warn"] .a-badge{background:var(--warn);border-color:var(--warn);color:var(--a-on-sev)}
+.audit[data-level="ok"] .a-badge{background:var(--ok);border-color:var(--ok);color:var(--a-on-sev)}
+.audit[data-level="info"] .a-badge,.audit .a-tag[data-sev="info"]{background:var(--surface);border-color:var(--accent-t);color:var(--accent-t)}
+.audit[data-level="idle"] .a-badge{background:var(--surface);border:1.5px dashed var(--muted);color:var(--ink)}
+.audit .a-title{margin:0;font-size:16px;font-weight:800}
+.audit .a-chips{display:contents}
+.audit .a-chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;padding:1px 9px 1px 6px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);color:var(--ink);white-space:nowrap}
+.audit .a-sub{flex-basis:100%;margin:0;font-size:13.5px}
+.audit .a-list{list-style:none;margin:0;padding:0}
+.audit .it{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:10px 14px 10px 11px;border-top:1.5px solid var(--line);border-left:5px solid transparent}
+.audit .it[data-sev="alarm"]{border-left-color:var(--bad)}
+.audit .it[data-sev="info"]{border-left:2px solid var(--accent-t);padding-left:14px}
+.audit .a-tag{font-size:11.5px;padding:1px 8px 1px 5px}
+.audit .rule{font-size:13px;font-weight:600}
+.audit .rid{font-weight:800;background:var(--chip);border:1.5px solid var(--line);border-radius:6px;padding:0 5px}
+.audit .ref{margin-left:auto;font-size:13px;font-weight:700}
+.audit .it-txt{flex-basis:100%;margin:5px 0 0 14.5px;overflow-wrap:anywhere}
+.audit .it-note{flex-basis:100%;margin:3px 0 0 14.5px;font-size:13px;font-style:italic}
+.audit .a-more>summary{display:flex;align-items:center;gap:6px;cursor:pointer;list-style:none;padding:9px 14px;border-top:1.5px solid var(--line);font-weight:700;font-size:13.5px;color:var(--accent-t)}
+.audit .a-more>summary::-webkit-details-marker{display:none}
+.audit .a-more[open]>summary .ic{transform:rotate(180deg)}
+.audit .a-warns{border-top:2px dashed var(--warn);padding:10px 14px}
+.audit .a-warns h3{margin:0;font-size:13.5px;font-weight:800}
+.audit .a-warns p{margin:2px 0 0;font-size:13.5px}
+.audit .a-warns ul{margin:6px 0 0;padding-left:20px;font-size:13.5px}
+.audit .a-warns li{overflow-wrap:anywhere}
+.audit :focus-visible{outline:2.5px solid var(--accent-t);outline-offset:2px;border-radius:6px}
+/* Deviasi kecil dari mockup: summary selebar panel, outline offset luar terpotong overflow:hidden → offset dalam (dicatat di PR) */
+.audit .a-more>summary:focus-visible{outline-offset:-4px}
+@container (min-width:600px){
+  .audit .it{display:grid;grid-template-columns:76px minmax(0,270px) minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:start}
+  .audit .a-tag{grid-column:1;grid-row:1;justify-self:start}
+  .audit .rule{grid-column:2;grid-row:1}
+  .audit .ref{grid-column:2;grid-row:2;margin-left:0;justify-self:start}
+  .audit .it-txt{grid-column:3;grid-row:1 / span 2;margin:0}
+  .audit .it-note{grid-column:3;grid-row:3;margin:0}
+}
+@media (max-width:640px){.audit{margin:12px 12px 0}}
+/* /Task #40 */
+
 /* Tablet: panel tim turun ke bawah */
 @media (max-width:1100px){
   .app{grid-template-columns:76px minmax(0,1fr);height:auto;min-height:100vh}
@@ -321,7 +383,18 @@ details.sec summary{cursor:pointer;font-weight:800}
     </header>
     <div class="banners" id="live-banners" aria-live="polite"></div>
 
-    <section class="view" id="v-home"><div class="scroll" id="home-body"></div></section>
+    <section class="view" id="v-home">
+      <section class="audit hidden" id="audit-panel" aria-labelledby="audit-title" data-level="idle">
+        <div class="a-head">
+          <span class="a-badge" id="audit-badge"></span>
+          <h2 class="a-title" id="audit-title">Audit anomali</h2>
+          <span class="a-chips" id="audit-chips"></span>
+          <p class="a-sub" id="audit-status" role="status" aria-live="polite"></p>
+        </div>
+        <div id="audit-body"></div>
+      </section>
+      <div class="scroll" id="home-body"></div>
+    </section>
 
     <section class="view" id="v-chat">
       <div class="tabs" id="tabs" role="tablist" aria-label="Channel"></div>
@@ -1321,6 +1394,7 @@ component(window.SakugaFX);
   }
 
   function renderHome() {
+    renderAuditPanel();
     if (isLive()) return renderHomeLive();
     var tok = 0, lim = 0, cost = 0, on = 0;
     seats.forEach(function (s) { tok += s.used; lim += s.limit; cost += s.cost; if (s.st === 'online' || s.st === 'kerja') on++; });
@@ -1717,6 +1791,129 @@ component(window.SakugaFX);
   })();
   // </kjt-prefill>
 
+  // <kjt-audit> Task #40: model + markup panel audit anomali (docs/design/banner-anomali/DESIGN.md v1.0, mockup B). Fungsi murni
+  // tanpa DOM; test/auditPanel.test.js mengambil blok ini dari index.html dan menjalankannya di Node. Teks server lewat esc(),
+  // tautan lewat ghUrl(). Tingkat butir: alarm/info sesuai severity; kosong/tak dikenal = alarm + catatan (P-1a, termasuk A-7).
+  var KJT_AUDIT = (function () {
+    var SHOW = 3;
+    var REPO_RE = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
+    var RULES = {
+      'A-1': 'Label mulai dipasang bukan oleh Owner',
+      'A-2': 'status:done tanpa PR yang di-merge Owner',
+      'A-3': 'Label sumber:kjt tidak sah',
+      'A-4': 'DoD diedit selain Owner setelah status:working',
+      'A-5': 'Klasifikasi gate diturunkan di PR',
+      'A-6': 'Label gate dicabut bukan oleh Owner',
+      'A-7': 'PR berlabel gate, Task tidak ditandai Owner'
+    };
+    var UNKNOWN_RULE = 'Aturan tidak dikenal halaman ini';
+    var BADGE = { idle: 'BELUM DIMUAT', alarm: 'ALARM', warn: 'TIDAK LENGKAP', info: 'INFO', ok: 'BERSIH' };
+    var ICON = {
+      alarm: '<path d="M12 3.5 21.5 20h-19z"/><path d="M12 9.5v4.8"/><circle cx="12" cy="17.1" r="1.1" fill="currentColor" stroke="none"/>',
+      info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor" stroke="none"/>',
+      warn: '<circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.6"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.8-1.1 1.5v.4"/><circle cx="12" cy="16.9" r="1.1" fill="currentColor" stroke="none"/>',
+      ok: '<circle cx="12" cy="12" r="9"/><path d="M7.6 12.4l3 3 5.8-6.2"/>',
+      idle: '<circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.6"/><path d="M12 7.5V12l3 2"/>',
+      chev: '<path d="M8 10l4 4 4-4"/>'
+    };
+    function icon(k) {
+      return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + ICON[k] + '</svg>';
+    }
+    function isObj(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+    function arr(x) { return Array.isArray(x) ? x : []; }
+    function validNo(n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n && n > 0; }
+
+    // Tautan butir, urutan DESIGN §5: repo kosong/tak sah → tanpa tautan; nomor = Task → Issue (task.url); nomor di linkedPRs → PR (url PR);
+    // kind pr / timeline isPr → PR /pull/n; kind issue → Issue /issues/n; selain itu #n /issues/n. Nomor tak valid → tanpa ref.
+    function ref(a, s) {
+      var n = a.number, i, j;
+      if (!validNo(n)) return null;
+      var repo = typeof s.repo === 'string' && REPO_RE.test(s.repo) ? s.repo : null;
+      var base = repo ? 'https://github.com/' + repo : null;
+      function out(label, url) { return { label: label, url: base && typeof url === 'string' ? url : null }; }
+      var tasks = arr(s.tasks);
+      for (i = 0; i < tasks.length; i++) if (isObj(tasks[i]) && tasks[i].number === n) return out('Issue #' + n, tasks[i].url);
+      for (i = 0; i < tasks.length; i++) {
+        var prs = isObj(tasks[i]) ? arr(tasks[i].linkedPRs) : [];
+        for (j = 0; j < prs.length; j++) if (isObj(prs[j]) && prs[j].number === n) return out('PR #' + n, prs[j].url);
+      }
+      var tl = arr(s.timeline), isPr = a.kind === 'pr';
+      for (i = 0; !isPr && i < tl.length; i++) if (isObj(tl[i]) && tl[i].refNumber === n && tl[i].isPr === true) isPr = true;
+      if (isPr) return out('PR #' + n, base + '/pull/' + n);
+      if (a.kind === 'issue') return out('Issue #' + n, base + '/issues/' + n);
+      return out('#' + n, base + '/issues/' + n);
+    }
+
+    function item(a, s) {
+      var v = a.severity, sev = v === 'alarm' || v === 'info' ? v : 'alarm', note = null;
+      if (sev !== v) note = v == null || v === '' ? 'Tingkat dari server kosong; ditampilkan sebagai alarm.' : 'Tingkat dari server "' + String(v) + '" tidak dikenal; ditampilkan sebagai alarm.';
+      var rule = a.rule == null ? '' : String(a.rule);
+      return {
+        sev: sev, rule: rule,
+        meaning: Object.prototype.hasOwnProperty.call(RULES, rule) ? RULES[rule] : UNKNOWN_RULE,
+        text: a.text == null ? '' : String(a.text),
+        note: note, ref: ref(a, s)
+      };
+    }
+
+    // Prioritas kepala: belum dimuat > alarm > peringatan (TIDAK LENGKAP) > info > BERSIH.
+    function model(s, o) {
+      var fmt = o && typeof o.fmtTime === 'function' ? o.fmtTime : String;
+      var m = { level: 'idle', badge: BADGE.idle, status: 'Menunggu snapshot pertama dari server.', chips: [], items: [], warnings: [], sig: '' };
+      if (isObj(s)) {
+        var all = arr(s.anomalies).filter(isObj).map(function (a) { return item(a, s); });
+        var alarms = all.filter(function (x) { return x.sev === 'alarm'; }), infos = all.filter(function (x) { return x.sev === 'info'; });
+        m.items = alarms.concat(infos);
+        m.warnings = arr(s.warnings).filter(function (w) { return typeof w === 'string' && (/^Audit gate/.test(w) || /^events #\d+:/.test(w)); });
+        var n = alarms.length, w = m.warnings.length, k = infos.length;
+        if (n) m.chips.push({ kind: 'alarm', text: n + ' alarm' });
+        if (w) m.chips.push({ kind: 'warn', text: w + ' peringatan' });
+        if (k) m.chips.push({ kind: 'info', text: k + ' info' });
+        if (n) { m.level = 'alarm'; m.status = n + ' anomali perlu dinilai Owner'; }
+        else if (w) { m.level = 'warn'; m.status = 'Audit belum lengkap: ' + w + ' peringatan, belum bisa dinyatakan bersih'; }
+        else if (k) { m.level = 'info'; m.status = k + ' catatan info, bukan alarm'; }
+        else { m.level = 'ok'; m.status = '0 anomali · diperiksa ' + fmt(s.generatedAt); }
+        m.badge = BADGE[m.level];
+      }
+      // Tanda tangan isi tanpa waktu snapshot: polling yang hanya mengubah waktu tidak me-render ulang panel.
+      m.sig = JSON.stringify([m.level, m.badge, m.chips, m.items, m.warnings, m.level === 'ok' ? '' : m.status]);
+      return m;
+    }
+
+    function view(m, d) {
+      var esc = d.esc;
+      function refHtml(r) {
+        if (!r) return '';
+        var u = r.url ? d.ghUrl(r.url) : null;
+        return u ? '<a class="ref" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.label) + '</a>' : '<span class="ref">' + esc(r.label) + '</span>';
+      }
+      function li(x) {
+        return '<li class="it" data-sev="' + x.sev + '"><span class="a-tag" data-sev="' + x.sev + '">' + icon(x.sev) + (x.sev === 'info' ? 'INFO' : 'ALARM') + '</span>' +
+          '<span class="rule"><span class="rid">' + esc(x.rule || '—') + '</span> ' + esc(x.meaning) + '</span>' + refHtml(x.ref) +
+          '<p class="it-txt">' + esc(x.text) + '</p>' + (x.note ? '<p class="it-note">' + esc(x.note) + '</p>' : '') + '</li>';
+      }
+      function wli(w) { return '<li>' + esc(w) + '</li>'; }
+      function list(xs, f, cls, key, noun) {
+        var h = '<ul' + (cls ? ' class="' + cls + '"' : '') + '>' + xs.slice(0, SHOW).map(f).join('') + '</ul>';
+        var rest = xs.slice(SHOW);
+        if (rest.length) h += '<details class="a-more" data-key="' + key + '"><summary>Tampilkan ' + rest.length + noun + icon('chev') + '</summary>' +
+          '<ul' + (cls ? ' class="' + cls + '"' : '') + '>' + rest.map(f).join('') + '</ul></details>';
+        return h;
+      }
+      var body = '';
+      if (m.items.length) body += list(m.items, li, 'a-list', 'audit-more', ' butir lainnya');
+      if (m.warnings.length) body += '<div class="a-warns"><h3>' + 'Peringatan audit — bukan pelanggaran' + '</h3><p>' + 'Sebagian riwayat tidak terbaca, jadi audit belum lengkap. Ini bukan bukti anomali.' + '</p>' +
+        list(m.warnings, wli, '', 'audit-warn-more', ' peringatan lainnya') + '</div>';
+      return {
+        badge: icon(m.level) + esc(m.badge),
+        chips: m.chips.map(function (c) { return '<span class="a-chip" data-kind="' + c.kind + '">' + icon(c.kind) + esc(c.text) + '</span>'; }).join(''),
+        body: body
+      };
+    }
+    return { model: model, view: view, SHOW: SHOW, RULES: RULES };
+  })();
+  // </kjt-audit>
+
   // Panel pratinjau: satu draf per Kirim. Tab GitHub hanya dibuka lewat tombol "Buka GitHub" setelah peringatan tampil.
   // Tidak ada idempotency server di mode e: halaman hanya mencegah tab ganda dari aksi yang sama (DoD 5).
   var REOPEN_GUARD_MS = 2000;
@@ -2007,23 +2204,46 @@ component(window.SakugaFX);
     placeChat(box, before, scroll, live.ch === 'arsip');
   }
 
+  // Task #40: panel audit anomali. Render ulang hanya bila tanda tangan isi berubah; details yang terbuka dan fokus dipulihkan;
+  // kalimat status (live region) diganti hanya bila teksnya berubah. Di mode demo panel disembunyikan.
+  var audit = { sig: null, open: {} };
+  function renderAuditPanel() {
+    var p = $('audit-panel');
+    p.classList.toggle('hidden', !isLive());
+    if (!isLive()) return;
+    var m = KJT_AUDIT.model(live.snap, { fmtTime: fmtTime });
+    if (m.sig !== audit.sig) {
+      var ae = document.activeElement, fk = null;
+      if (ae && ae !== p && p.contains(ae)) fk = { key: ae.parentNode && ae.parentNode.getAttribute ? ae.parentNode.getAttribute('data-key') : null, href: ae.getAttribute('href'), text: ae.textContent };
+      var v = KJT_AUDIT.view(m, { esc: esc, num: num, ghUrl: ghUrl });
+      p.setAttribute('data-level', m.level);
+      $('audit-badge').innerHTML = v.badge;
+      $('audit-chips').innerHTML = v.chips;
+      $('audit-body').innerHTML = v.body;
+      [].forEach.call(p.querySelectorAll('details[data-key]'), function (d) { if (audit.open[d.getAttribute('data-key')]) d.open = true; });
+      if (fk) {
+        var cand = p.querySelectorAll('summary, a.ref'), i, c;
+        for (i = 0; i < cand.length; i++) {
+          c = cand[i];
+          if (fk.key ? c.tagName === 'SUMMARY' && c.parentNode.getAttribute('data-key') === fk.key : c.getAttribute('href') === fk.href && c.textContent === fk.text) { c.focus(); break; }
+        }
+      }
+      audit.sig = m.sig;
+    }
+    var st = $('audit-status');
+    if (st.textContent !== m.status) st.textContent = m.status;
+  }
+
   function renderHomeLive() {
     var s = live.snap;
     var d = new Date();
     $('subtitle').textContent = 'Ringkasan kantor — ' + d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear() + (s ? ' · snapshot ' + fmtTime(s.generatedAt) : '');
     if (!s) { $('home-body').innerHTML = '<p class="meta">Memuat data dari server…</p>'; return; }
     var h = '';
-    // Audit §6.1 + A-5..A-7 (Issue #30): alarm = banner merah; A-7 (info) = catatan bukan alarm.
-    (s.anomalies || []).forEach(function (a) {
-      if (anomalySeverity(a) === 'info') h += '<div class="banner" style="margin-bottom:8px;border-color:var(--accent-t);color:var(--accent-t);font-weight:500">Info di PR #' + num(a.number) + ': ' + esc(a.rule) + ' — ' + esc(a.text) + ' (info, bukan alarm)</div>';
-      else h += '<div class="banner" style="margin-bottom:8px">Anomali di ' + (a.kind === 'pr' ? 'PR' : 'Issue') + ' #' + num(a.number) + ': ' + esc(a.rule) + ' — ' + esc(a.text) + '</div>';
-    });
+    // Anomali audit + peringatan audit tampil di panel #audit-panel (Task #40, renderAuditPanel), bukan banner.
     if (s.status && s.status.stale) h += '<div class="banner warn" style="margin-bottom:8px">STATUS usang: STATUS.md belum diperbarui lebih dari 48 jam.</div>';
     var pw = (s.rules && s.rules.parseWarnings) || [];
     if (pw.length) h += '<div class="banner warn" style="margin-bottom:8px">Peringatan parser: ' + esc(pw.join(' · ')) + '</div>';
-    // Peringatan audit: riwayat label gate tak terbaca (model) + gagal ambil event per item (fetcher soft(): "events #N: ...").
-    var aw = (s.warnings || []).filter(function (w) { return /^Audit gate/.test(w) || /^events #\d+:/.test(w); });
-    if (aw.length) h += '<div class="banner warn" style="margin-bottom:8px">Peringatan audit: ' + esc(aw.join(' · ')) + '</div>';
     var hm = s.home || {}, gc = s.gateCheck;
     h += '<div class="grid">' +
       '<div class="card stat"><b>' + num(hm.draftsPending) + '</b><span>item menunggu di Approval Queue</span></div>' +
@@ -2141,6 +2361,11 @@ component(window.SakugaFX);
   }
 
   // ---------- Event ----------
+  // Task #40: status buka/tutup details panel audit disimpan agar polling tidak menutupnya (event toggle tidak bubble → capture).
+  $('audit-panel').addEventListener('toggle', function (e) {
+    var d = e.target, k = d && d.getAttribute ? d.getAttribute('data-key') : null;
+    if (k) audit.open[k] = d.open;
+  }, true);
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!b || b.disabled) return;
